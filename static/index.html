@@ -1,388 +1,345 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ask — Multi-Provider AI</title>
-  <meta name="description" content="Native-feeling multi-provider AI conversation app supporting Groq, OpenAI, Google Gemini, OpenRouter, and custom OpenAI-compatible API keys." />
+  <meta name="description" content="Soft Structuralism daylight AI Q&A app supporting Groq, OpenAI, Google Gemini, OpenRouter, and custom OpenAI-compatible API keys." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --canvas: #f5f5f7;
+      --canvas: #f2f4f7;
+      --bezel: rgba(15, 23, 42, 0.045);
+      --bezel-border: rgba(15, 23, 42, 0.08);
       --surface: #ffffff;
-      --elevated: #ececf0;
-      --glass: rgba(255, 255, 255, 0.78);
-      --hairline: rgba(0, 0, 0, 0.09);
-      --hairline-strong: rgba(0, 0, 0, 0.18);
-      --ink: #1d1d1f;
-      --ink-secondary: #515154;
-      --ink-tertiary: #86868b;
+      --surface-soft: #f8fafc;
+      --hairline: rgba(15, 23, 42, 0.09);
+      --hairline-strong: rgba(15, 23, 42, 0.16);
+      --ink: #0f172a;
+      --ink-muted: #475569;
+      --ink-faint: #64748b;
       --accent: #0071e3;
       --accent-ink: #ffffff;
+      --accent-soft: rgba(0, 113, 227, 0.10);
       --ok: #16a34a;
-      --code-bg: #f0f1f4;
+      --shadow-soft: 0 14px 36px -14px rgba(15, 23, 42, 0.11), 0 2px 6px -1px rgba(15, 23, 42, 0.05);
       --ease: cubic-bezier(0.23, 1, 0.32, 1);
-      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Plus Jakarta Sans", system-ui, sans-serif;
-      --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, monospace;
-    }
-
-    html[data-theme="dark"] {
-      --canvas: #09090b;
-      --surface: #18181b;
-      --elevated: #27272a;
-      --glass: rgba(24, 24, 27, 0.8);
-      --hairline: rgba(255, 255, 255, 0.11);
-      --hairline-strong: rgba(255, 255, 255, 0.22);
-      --ink: #f5f5f7;
-      --ink-secondary: #a1a1aa;
-      --ink-tertiary: #71717a;
-      --accent: #0a84ff;
-      --accent-ink: #ffffff;
-      --ok: #30d158;
-      --code-bg: #111114;
-    }
-
-    html.theme-switching *, html.theme-switching *::before, html.theme-switching *::after {
-      transition: none !important;
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, monospace;
     }
 
     * { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; height: 100%; }
+    html, body { margin: 0; padding: 0; overflow-x: hidden; }
     body {
       font-family: var(--font-sans);
       background: var(--canvas);
       color: var(--ink);
       line-height: 1.55;
       -webkit-font-smoothing: antialiased;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
-      min-height: 100dvh;
     }
 
-    /* Minimal Floating Frosted Header */
-    .top-wrap {
-      position: fixed;
-      top: 14px;
-      left: 0;
-      right: 0;
-      z-index: 30;
-      display: flex;
-      justify-content: center;
-      padding: 0 16px;
-      pointer-events: none;
-    }
     .topbar {
-      pointer-events: auto;
-      width: 100%;
-      max-width: 780px;
-      height: 50px;
-      padding: 0 10px 0 16px;
-      border-radius: 999px;
-      background: var(--glass);
-      backdrop-filter: saturate(180%) blur(24px);
-      -webkit-backdrop-filter: saturate(180%) blur(24px);
-      border: 1px solid var(--hairline);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(242, 244, 247, 0.86);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .topbar-inner {
+      max-width: 840px;
+      margin: 0 auto;
+      padding: 12px 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.07);
+      gap: 10px;
+      flex-wrap: wrap;
     }
-    .brand { font-weight: 700; font-size: 0.94rem; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
-    .nav-group { display: flex; align-items: center; gap: 6px; }
+    .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 0.98rem; letter-spacing: -0.02em; }
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      display: grid;
+      place-items: center;
+    }
+    .nav-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
     .pill-btn {
-      min-height: 32px;
-      padding: 0 12px;
-      border-radius: 999px;
-      border: 1px solid var(--hairline);
-      background: var(--elevated);
+      min-height: 34px;
+      padding: 0 13px;
+      border-radius: 10px;
+      border: 1px solid var(--hairline-strong);
+      background: var(--surface);
       color: var(--ink);
       font: inherit;
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
       white-space: nowrap;
-      transition: transform 110ms var(--ease), border-color 140ms var(--ease);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      transition: transform 120ms var(--ease), border-color 150ms var(--ease);
     }
-    .pill-btn:active { transform: scale(0.96); }
+    .pill-btn:active { transform: scale(0.97); }
     .pill-btn:hover { border-color: var(--accent); }
     .dot { width: 7px; height: 7px; border-radius: 999px; background: var(--ok); }
 
-    /* Centered Conversation Stream */
-    .stream-wrap {
+    main {
       flex: 1;
       width: 100%;
-      max-width: 780px;
+      max-width: 840px;
       margin: 0 auto;
-      padding: 96px 20px 180px;
+      padding: 32px 20px 185px;
       display: flex;
       flex-direction: column;
     }
 
-    .welcome {
-      margin: auto 0;
-      text-align: center;
-      padding: 24px 0;
-    }
+    .welcome { margin: auto 0; text-align: center; padding: 20px 0; }
     .welcome h1 {
-      margin: 0 0 10px;
-      font-size: clamp(1.9rem, 3.6vw, 2.65rem);
+      margin: 0 0 8px;
+      font-size: clamp(1.85rem, 3.6vw, 2.55rem);
       font-weight: 700;
-      letter-spacing: -0.035em;
-      line-height: 1.1;
+      letter-spacing: -0.03em;
+      line-height: 1.12;
     }
-    .welcome p {
-      margin: 0 auto 26px;
-      color: var(--ink-secondary);
-      font-size: 0.98rem;
-      max-width: 48ch;
-    }
-    .suggestions {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px;
-    }
-    .sug-chip {
+    .welcome p { margin: 0 auto 24px; color: var(--ink-muted); font-size: 0.96rem; max-width: 50ch; }
+    .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    .chip {
       min-height: 38px;
       padding: 0 15px;
-      border-radius: 999px;
-      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      border: 1px solid var(--hairline-strong);
       background: var(--surface);
       color: var(--ink);
       font: inherit;
       font-size: 0.84rem;
       font-weight: 500;
       cursor: pointer;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
       transition: transform 120ms var(--ease), border-color 150ms var(--ease);
     }
-    .sug-chip:hover { border-color: var(--accent); }
-    .sug-chip:active { transform: scale(0.97); }
+    .chip:hover { border-color: var(--accent); }
+    .chip:active { transform: scale(0.97); }
 
-    .thread {
-      display: flex;
-      flex-direction: column;
-      gap: 28px;
-    }
+    .thread { display: flex; flex-direction: column; gap: 22px; }
     .msg-user {
       align-self: flex-end;
-      max-width: 82%;
+      max-width: 84%;
       padding: 12px 17px;
-      border-radius: 20px 20px 6px 20px;
+      border-radius: 18px 18px 6px 18px;
       background: var(--accent);
       color: var(--accent-ink);
-      font-size: 0.96rem;
+      font-size: 0.95rem;
       line-height: 1.5;
       white-space: pre-wrap;
+      box-shadow: 0 6px 18px -6px rgba(0, 113, 227, 0.35);
     }
-    .msg-ai {
-      align-self: flex-start;
-      width: 100%;
+
+    /* Double-Bezel Answer Sheet */
+    .bezel {
+      background: var(--bezel);
+      border: 1px solid var(--bezel-border);
+      border-radius: 24px;
+      padding: 6px;
+      box-shadow: var(--shadow-soft);
+    }
+    .answer-core {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 18px;
+      padding: 20px 22px;
     }
     .ai-meta {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--hairline);
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
-      font-size: 0.74rem;
-      color: var(--ink-tertiary);
+      font-size: 0.75rem;
+      color: var(--ink-faint);
     }
     .copy-mini {
-      background: transparent;
-      border: 1px solid var(--hairline);
-      border-radius: 999px;
-      padding: 3px 10px;
-      color: var(--ink-secondary);
+      background: var(--surface-soft);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 8px;
+      padding: 4px 10px;
+      color: var(--ink);
       font-family: var(--font-sans);
-      font-size: 0.74rem;
+      font-size: 0.76rem;
       font-weight: 600;
       cursor: pointer;
     }
-    .copy-mini:hover { color: var(--ink); border-color: var(--accent); }
 
-    .prose { font-size: 0.98rem; line-height: 1.72; color: var(--ink); overflow-wrap: anywhere; }
+    .prose { font-size: 0.96rem; line-height: 1.72; color: var(--ink); overflow-wrap: anywhere; }
     .prose > *:first-child { margin-top: 0; }
     .prose > *:last-child { margin-bottom: 0; }
-    .prose p { margin: 0 0 13px; }
-    .prose h2, .prose h3, .prose h4 { margin: 22px 0 8px; line-height: 1.25; font-weight: 700; letter-spacing: -0.015em; }
-    .prose h2 { font-size: 1.15rem; }
-    .prose h3 { font-size: 1.02rem; }
+    .prose p { margin: 0 0 12px; }
+    .prose h2, .prose h3, .prose h4 { margin: 20px 0 8px; line-height: 1.25; font-weight: 700; letter-spacing: -0.015em; }
     .prose ul, .prose ol { margin: 0 0 14px; padding-left: 22px; }
     .prose li { margin-bottom: 6px; }
-    .prose code {
-      font-family: var(--font-mono);
-      font-size: 0.85em;
-      background: var(--code-bg);
-      padding: 2px 6px;
-      border-radius: 6px;
-    }
-    .prose pre {
-      background: var(--code-bg);
-      border: 1px solid var(--hairline);
-      border-radius: 14px;
-      padding: 14px;
-      overflow-x: auto;
-      margin: 14px 0;
-    }
+    .prose code { font-family: var(--font-mono); font-size: 0.85em; background: var(--canvas); padding: 2px 6px; border-radius: 6px; }
+    .prose pre { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 12px; padding: 14px; overflow-x: auto; margin: 14px 0; }
     .prose pre code { background: transparent; padding: 0; font-size: 0.84rem; }
-    .prose table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.88rem; display: block; overflow-x: auto; }
-    .prose th, .prose td { border: 1px solid var(--hairline); padding: 9px 12px; text-align: left; }
-    .prose th { background: var(--surface); font-weight: 600; }
-    .prose blockquote { margin: 14px 0; padding: 10px 14px; background: var(--surface); border-radius: 12px; color: var(--ink-secondary); }
+    .prose table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.86rem; display: block; overflow-x: auto; }
+    .prose th, .prose td { border: 1px solid var(--hairline); padding: 8px 11px; text-align: left; }
+    .prose th { background: var(--surface-soft); font-weight: 600; }
 
-    .skel {
-      height: 14px;
-      border-radius: 7px;
-      background: var(--elevated);
-      margin-bottom: 9px;
-      animation: fade 1s ease-in-out infinite alternate;
-    }
-    @keyframes fade { from { opacity: 0.4; } to { opacity: 0.9; } }
+    .skel { height: 14px; border-radius: 7px; background: var(--canvas); margin-bottom: 9px; animation: fade 1s ease-in-out infinite alternate; }
+    @keyframes fade { from { opacity: 0.45; } to { opacity: 0.95; } }
 
-    /* Floating Bottom Spotlight Composer Dock */
-    .composer-dock {
+    /* Bottom Double-Bezel Composer */
+    .dock-wrap {
       position: fixed;
-      bottom: 16px;
+      bottom: 14px;
       left: 0;
       right: 0;
-      z-index: 30;
+      z-index: 25;
+      padding: 0 16px;
       display: flex;
       justify-content: center;
-      padding: 0 16px;
       pointer-events: none;
     }
-    .composer {
+    .dock-bezel {
       pointer-events: auto;
       width: 100%;
-      max-width: 780px;
-      background: var(--glass);
-      backdrop-filter: saturate(180%) blur(26px);
-      -webkit-backdrop-filter: saturate(180%) blur(26px);
-      border: 1px solid var(--hairline-strong);
+      max-width: 800px;
+      background: rgba(242, 244, 247, 0.88);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border: 1px solid var(--bezel-border);
       border-radius: 24px;
-      padding: 10px 12px 10px 16px;
-      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.12);
+      padding: 6px;
+      box-shadow: 0 16px 40px -12px rgba(15, 23, 42, 0.16);
     }
-    .composer textarea {
+    .dock-core {
+      background: var(--surface);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 18px;
+      padding: 10px 12px 10px 14px;
+    }
+    .dock-core textarea {
       width: 100%;
-      min-height: 44px;
-      max-height: 160px;
+      min-height: 42px;
+      max-height: 140px;
       border: none;
+      outline: none;
       background: transparent;
       color: var(--ink);
       font: inherit;
       font-size: 0.96rem;
       line-height: 1.45;
       resize: none;
-      outline: none;
     }
-    .composer-foot {
+    .dock-foot {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
       margin-top: 6px;
     }
-    .mini-selects { display: flex; gap: 6px; flex-wrap: wrap; }
-    .mini-selects select {
-      min-height: 30px;
+    .selects { display: flex; flex-wrap: wrap; gap: 6px; }
+    .selects select {
+      min-height: 32px;
       padding: 0 10px;
-      border-radius: 999px;
-      border: 1px solid var(--hairline);
-      background: var(--elevated);
-      color: var(--ink-secondary);
+      border-radius: 9px;
+      border: 1px solid var(--hairline-strong);
+      background: var(--surface-soft);
+      color: var(--ink-muted);
       font: inherit;
-      font-size: 0.76rem;
+      font-size: 0.78rem;
       font-weight: 600;
-      cursor: pointer;
     }
     .send-btn {
       min-height: 36px;
       padding: 0 18px;
-      border-radius: 999px;
+      border-radius: 10px;
       border: none;
       background: var(--accent);
       color: var(--accent-ink);
       font: inherit;
-      font-size: 0.84rem;
+      font-size: 0.85rem;
       font-weight: 600;
       cursor: pointer;
-      transition: transform 110ms var(--ease), opacity 140ms var(--ease);
     }
-    .send-btn:active { transform: scale(0.95); }
     .send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    /* Native Apple Dialog for API Key & Provider */
     dialog.sheet {
       border: 1px solid var(--hairline);
-      border-radius: 24px;
+      border-radius: 22px;
       padding: 24px;
       width: min(460px, calc(100vw - 32px));
       background: var(--surface);
       color: var(--ink);
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
     }
-    dialog.sheet::backdrop { background: rgba(0, 0, 0, 0.42); backdrop-filter: blur(8px); }
+    dialog.sheet::backdrop { background: rgba(15, 23, 42, 0.35); backdrop-filter: blur(6px); }
     .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-    .sheet-head h2 { margin: 0; font-size: 1.12rem; font-weight: 700; }
+    .sheet-head h2 { margin: 0; font-size: 1.1rem; font-weight: 700; }
     .field { margin-bottom: 14px; }
-    .field label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--ink-secondary); margin-bottom: 6px; }
+    .field label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--ink-muted); margin-bottom: 6px; }
     .field input, .field select {
       width: 100%;
       min-height: 40px;
       padding: 0 12px;
-      border-radius: 12px;
+      border-radius: 10px;
       border: 1px solid var(--hairline-strong);
-      background: var(--canvas);
+      background: var(--surface-soft);
       color: var(--ink);
       font: inherit;
       font-size: 0.88rem;
     }
-    .field-hint { margin: 6px 0 0; font-size: 0.76rem; color: var(--ink-tertiary); }
-    .error-msg {
-      padding: 12px 14px;
-      border-radius: 14px;
-      background: rgba(255, 59, 48, 0.12);
-      color: #d70015;
-      font-size: 0.88rem;
-      margin-top: 12px;
-    }
-    html[data-theme="dark"] .error-msg { color: #ff6961; }
+    .field-hint { margin: 6px 0 0; font-size: 0.76rem; color: var(--ink-faint); }
+    .error-msg { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: rgba(220, 38, 38, 0.09); color: #b91c1c; font-size: 0.88rem; }
     .hidden { display: none !important; }
   </style>
 </head>
 <body>
-  <div class="top-wrap">
-    <header class="topbar">
-      <div class="brand">Ask</div>
-      <div class="nav-group">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+        </span>
+        <span>Ask</span>
+      </div>
+      <div class="nav-actions">
         <button class="pill-btn" id="openKeyBtn" type="button">
           <span class="dot"></span>
           <span id="providerStatusText">Groq · Server Key</span>
         </button>
-        <button class="pill-btn" id="newBtn" type="button">New</button>
-        <button class="pill-btn" id="themeBtn" type="button">Dark</button>
+        <button class="pill-btn" id="newBtn" type="button">New Thread</button>
       </div>
-    </header>
-  </div>
+    </div>
+  </header>
 
-  <main class="stream-wrap">
+  <main>
     <section class="welcome" id="welcomeView">
       <h1>What are you working on?</h1>
       <p>Ask any question with Groq, OpenAI, Google Gemini, OpenRouter, or your own custom API key.</p>
-      <div class="suggestions">
-        <button class="sug-chip" type="button" data-q="Explain the difference between Breadth-First Search and Depth-First Search in AI, including a comparison table.">Compare BFS and DFS</button>
-        <button class="sug-chip" type="button" data-q="How does an Expert System inference engine differ from a neural network?">Expert Systems vs Neural Nets</button>
-        <button class="sug-chip" type="button" data-q="Explain Ant Colony Optimization in plain English with a simple example.">Ant Colony Optimization</button>
+      <div class="chips">
+        <button class="chip" type="button" data-q="Explain the difference between Breadth-First Search and Depth-First Search in AI, including a comparison table.">Compare BFS and DFS</button>
+        <button class="chip" type="button" data-q="How does an Expert System inference engine differ from a neural network?">Expert Systems vs Neural Nets</button>
+        <button class="chip" type="button" data-q="Explain Ant Colony Optimization in plain English with a simple example.">Ant Colony Optimization</button>
       </div>
     </section>
 
@@ -390,19 +347,21 @@
     <div id="errorBox" class="error-msg hidden" role="alert"></div>
   </main>
 
-  <div class="composer-dock">
-    <div class="composer">
-      <textarea id="questionInput" rows="1" placeholder="Ask anything..."></textarea>
-      <div class="composer-foot">
-        <div class="mini-selects">
-          <select id="modelSelect" aria-label="Model"></select>
-          <select id="styleSelect" aria-label="Answer style">
-            <option value="balanced">Balanced</option>
-            <option value="concise">Concise</option>
-            <option value="study_tutor">Study Tutor</option>
-          </select>
+  <div class="dock-wrap">
+    <div class="dock-bezel">
+      <div class="dock-core">
+        <textarea id="questionInput" rows="1" placeholder="Ask anything..."></textarea>
+        <div class="dock-foot">
+          <div class="selects">
+            <select id="modelSelect" aria-label="Model"></select>
+            <select id="styleSelect" aria-label="Style">
+              <option value="balanced">Balanced</option>
+              <option value="concise">Concise</option>
+              <option value="study_tutor">Study Tutor</option>
+            </select>
+          </div>
+          <button class="send-btn" id="sendBtn" type="button">Send</button>
         </div>
-        <button class="send-btn" id="sendBtn" type="button">Send</button>
       </div>
     </div>
   </div>
@@ -451,8 +410,6 @@
     };
     const PROVIDER_NAMES = { groq: "Groq", openai: "OpenAI", gemini: "Gemini", openrouter: "OpenRouter", custom: "Custom" };
 
-    const html = document.documentElement;
-    const themeBtn = document.getElementById("themeBtn");
     const newBtn = document.getElementById("newBtn");
     const openKeyBtn = document.getElementById("openKeyBtn");
     const keyDialog = document.getElementById("keyDialog");
@@ -502,7 +459,6 @@
       const src = cfg.apiKey ? "Browser Key" : (p === "groq" ? "Server Key" : "Add Key");
       providerStatusText.textContent = `${PROVIDER_NAMES[p]} · ${src}`;
     }
-
     function syncDialogFields() {
       const isCustom = providerSelect.value === "custom";
       customUrlField.classList.toggle("hidden", !isCustom);
@@ -520,12 +476,7 @@
     };
     closeKeyBtn.onclick = () => keyDialog.close();
     saveKeyBtn.onclick = () => {
-      cfg = {
-        provider: providerSelect.value,
-        apiKey: apiKeyInput.value.trim(),
-        customUrl: customUrlInput.value.trim(),
-        customModel: customModelInput.value.trim(),
-      };
+      cfg = { provider: providerSelect.value, apiKey: apiKeyInput.value.trim(), customUrl: customUrlInput.value.trim(), customModel: customModelInput.value.trim() };
       localStorage.setItem("qa_provider", cfg.provider);
       localStorage.setItem("qa_api_key", cfg.apiKey);
       localStorage.setItem("qa_custom_url", cfg.customUrl);
@@ -533,20 +484,8 @@
       syncProviderUI();
       keyDialog.close();
     };
-    clearKeyBtn.onclick = () => {
-      apiKeyInput.value = ""; cfg.apiKey = "";
-      localStorage.removeItem("qa_api_key");
-      syncProviderUI();
-    };
+    clearKeyBtn.onclick = () => { apiKeyInput.value = ""; cfg.apiKey = ""; localStorage.removeItem("qa_api_key"); syncProviderUI(); };
     syncProviderUI();
-
-    themeBtn.onclick = () => {
-      html.classList.add("theme-switching");
-      const next = html.getAttribute("data-theme") === "light" ? "dark" : "light";
-      html.setAttribute("data-theme", next);
-      themeBtn.textContent = next === "light" ? "Dark" : "Light";
-      requestAnimationFrame(() => html.classList.remove("theme-switching"));
-    };
 
     newBtn.onclick = () => {
       conversationTurns = [];
@@ -557,9 +496,7 @@
       questionInput.focus();
     };
 
-    function escapeHtml(s) {
-      return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    }
+    function escapeHtml(s) { return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
     function formatInline(text) {
       let s = escapeHtml(text);
       s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
@@ -602,11 +539,6 @@
           while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) { items.push(`<li>${formatInline(lines[i].replace(/^\s*\d+[.)]\s+/, ""))}</li>`); i++; }
           out.push(`<ol>${items.join("")}</ol>`); continue;
         }
-        if (line.trim().startsWith("> ")) {
-          const q = [];
-          while (i < lines.length && lines[i].trim().startsWith("> ")) { q.push(formatInline(lines[i].trim().slice(2))); i++; }
-          out.push(`<blockquote>${q.join("<br>")}</blockquote>`); continue;
-        }
         if (line.trim() === "") { i++; continue; }
         const para = [];
         while (i < lines.length && lines[i].trim() !== "" && !lines[i].trim().startsWith("```") && !/^(#{1,4})\s+/.test(lines[i]) && !/^\s*[-*+]\s+/.test(lines[i]) && !/^\s*\d+[.)]\s+/.test(lines[i]) && !/^\s*(?:[-*_]\s*){3,}$/.test(lines[i])) {
@@ -617,14 +549,13 @@
       return out.join("");
     }
 
-    document.querySelectorAll(".sug-chip").forEach((btn) => {
+    document.querySelectorAll(".chip").forEach((btn) => {
       btn.onclick = () => { questionInput.value = btn.dataset.q; submitQuestion(); };
     });
 
     async function submitQuestion() {
       const q = questionInput.value.trim();
       if (!q) return;
-
       errorBox.classList.add("hidden");
       welcomeView.classList.add("hidden");
       thread.classList.remove("hidden");
@@ -637,10 +568,10 @@
       userEl.textContent = q;
       thread.appendChild(userEl);
 
-      const aiEl = document.createElement("div");
-      aiEl.className = "msg-ai";
-      aiEl.innerHTML = `<div class="skel" style="width:88%"></div><div class="skel" style="width:74%"></div><div class="skel" style="width:52%"></div>`;
-      thread.appendChild(aiEl);
+      const wrap = document.createElement("div");
+      wrap.className = "bezel";
+      wrap.innerHTML = `<div class="answer-core"><div class="skel" style="width:88%"></div><div class="skel" style="width:74%"></div><div class="skel" style="width:52%"></div></div>`;
+      thread.appendChild(wrap);
       window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
 
       try {
@@ -659,20 +590,22 @@
         });
         const data = await res.json();
         if (!res.ok) {
-          aiEl.remove();
+          wrap.remove();
           errorBox.textContent = data.detail || "Could not get an answer.";
           errorBox.classList.remove("hidden");
           return;
         }
-        aiEl.innerHTML = `
-          <div class="ai-meta">
-            <span>${escapeHtml(data.provider_label || "Groq")} · ${escapeHtml(data.model)} · ${data.latency_ms} ms · ${data.total_tokens} tokens</span>
-            <button class="copy-mini" type="button">Copy</button>
+        wrap.innerHTML = `
+          <div class="answer-core">
+            <div class="ai-meta">
+              <span>${escapeHtml(data.provider_label || "Groq")} · ${escapeHtml(data.model)} · ${data.latency_ms} ms · ${data.total_tokens} tokens</span>
+              <button class="copy-mini" type="button">Copy</button>
+            </div>
+            <div class="prose">${renderMarkdown(data.answer)}</div>
           </div>
-          <div class="prose">${renderMarkdown(data.answer)}</div>
         `;
-        const copyBtn = aiEl.querySelector(".copy-mini");
-        const proseEl = aiEl.querySelector(".prose");
+        const copyBtn = wrap.querySelector(".copy-mini");
+        const proseEl = wrap.querySelector(".prose");
         copyBtn.onclick = async () => {
           await navigator.clipboard.writeText(proseEl.innerText);
           copyBtn.textContent = "Copied";
@@ -682,7 +615,7 @@
         conversationTurns.push({ role: "assistant", content: data.answer });
         window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
       } catch {
-        aiEl.remove();
+        wrap.remove();
         errorBox.textContent = "Could not reach the local server.";
         errorBox.classList.remove("hidden");
       } finally {
@@ -694,13 +627,10 @@
     sendBtn.onclick = submitQuestion;
     questionInput.addEventListener("input", () => {
       questionInput.style.height = "auto";
-      questionInput.style.height = Math.min(160, questionInput.scrollHeight) + "px";
+      questionInput.style.height = Math.min(140, questionInput.scrollHeight) + "px";
     });
     questionInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        submitQuestion();
-      }
+      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submitQuestion(); }
     });
   </script>
 </body>
