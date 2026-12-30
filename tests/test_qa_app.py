@@ -16,7 +16,7 @@ def test_health_endpoint() -> None:
     assert res.status_code == 200
     body = res.json()
     assert body["status"] == "ok"
-    assert "llama-3.3-70b-versatile" in body["models"]
+    assert "openai/gpt-oss-120b" in body["models"]
 
 
 def test_ask_groq_mocked_success() -> None:

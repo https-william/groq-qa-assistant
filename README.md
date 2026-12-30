@@ -4,7 +4,7 @@ A lightweight web application built for **CSC 331 (Artificial Intelligence)** th
 
 ## Features
 
-- Clean single-page frontend with model selection (`llama-3.3-70b-versatile` and `llama-3.1-8b-instant`) and answer styles (`balanced`, `concise`, `study_tutor`).
+- Clean single-page frontend with model selection (`openai/gpt-oss-120b`, `openai/gpt-oss-20b`, and `qwen/qwen3.8-27b`) and answer styles (`balanced`, `concise`, `study_tutor`).
 - FastAPI backend keeping the API key server-side in `.env` instead of exposing it in browser JavaScript.
 - Session question history and one-click answer copy.
 - Automated pytest suite.
