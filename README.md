@@ -1,6 +1,10 @@
 # Groq Question & Answer System
 
-A lightweight web application built for **CSC 331 (Artificial Intelligence)** that lets users type any question on the frontend, sends it to the **Groq LLM API**, and displays the formatted answer along with latency and token usage.
+**Student:** Popoola William Ariseoluwa  
+**Course:** Financial Technology (CSC 331 — Artificial Intelligence)  
+**Matric Number:** `24AG034864`
+
+A lightweight web application built for **CSC 331 (Artificial Intelligence)** that lets users type any question on the frontend, sends it to the **Groq LLM API** (or OpenAI, Gemini, OpenRouter, or a custom endpoint via the browser API key sheet), and displays the formatted answer along with latency and token usage.
 
 ## Features
 
