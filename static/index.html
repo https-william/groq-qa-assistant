@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Groq Q&amp;A Assistant</title>
+  <style>
+    :root {
+      --bg: #0f1318;
+      --card: #171d26;
+      --border: #263140;
+      --text: #eef2f6;
+      --muted: #98a6b8;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 30px 20px 60px; }
+    h1 { margin: 0 0 6px; font-size: 1.75rem; }
+    .sub { margin: 0 0 22px; color: var(--muted); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 105px;
+      background: #0c1015;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      font: inherit;
+      resize: vertical;
+    }
+    textarea:focus { outline: none; border-color: var(--accent); }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .group { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    select {
+      background: #0c1015;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 12px;
+      font: inherit;
+      font-size: 0.9rem;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #08172c;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 9px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .pill {
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .answer-body {
+      white-space: pre-wrap;
+      font-size: 0.98rem;
+    }
+    .history-item {
+      border-top: 1px solid var(--border);
+      padding: 12px 0;
+    }
+    .history-item:first-child { border-top: none; padding-top: 0; }
+    .q-title { font-weight: 600; margin: 0 0 4px; color: var(--text); }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Groq Question &amp; Answer System</h1>
+    <p class="sub">Ask any question and get a live response from Groq's hosted LLM API.</p>
+
+    <div class="card">
+      <textarea id="questionInput" placeholder="Ask any question... (e.g., Explain the difference between BFS and DFS in Artificial Intelligence)"></textarea>
+      <div class="row">
+        <div class="group">
+          <select id="modelSelect">
+            <option value="llama-3.3-70b-versatile">Llama 3.3 70B Versatile</option>
+            <option value="llama-3.1-8b-instant">Llama 3.1 8B Instant</option>
+          </select>
+          <select id="styleSelect">
+            <option value="balanced">Balanced Answer</option>
+            <option value="concise">Concise (Short)</option>
+            <option value="study_tutor">Study Tutor (Step-by-Step)</option>
+          </select>
+        </div>
+        <button class="primary" id="askBtn" type="button">Ask Question</button>
+      </div>
+    </div>
+
+    <div class="card hidden" id="answerCard">
+      <div class="meta">
+        <span class="pill" id="modelPill"></span>
+        <span class="pill" id="latencyPill"></span>
+        <span class="pill" id="tokensPill"></span>
+        <button class="ghost" id="copyBtn" type="button" style="margin-left:auto;">Copy Answer</button>
+      </div>
+      <div class="answer-body" id="answerBody"></div>
+    </div>
+
+    <div class="card hidden" id="historyCard">
+      <p class="muted" style="margin:0 0 10px; font-weight:600;">Recent Questions (This Session)</p>
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <script>
+    const questionInput = document.getElementById("questionInput");
+    const modelSelect = document.getElementById("modelSelect");
+    const styleSelect = document.getElementById("styleSelect");
+    const askBtn = document.getElementById("askBtn");
+    const answerCard = document.getElementById("answerCard");
+    const answerBody = document.getElementById("answerBody");
+    const modelPill = document.getElementById("modelPill");
+    const latencyPill = document.getElementById("latencyPill");
+    const tokensPill = document.getElementById("tokensPill");
+    const copyBtn = document.getElementById("copyBtn");
+    const historyCard = document.getElementById("historyCard");
+    const historyList = document.getElementById("historyList");
+    const history = [];
+
+    async function submitQuestion() {
+      const question = questionInput.value.trim();
+      if (!question) return;
+
+      askBtn.disabled = true;
+      askBtn.textContent = "Thinking...";
+      try {
+        const res = await fetch("/api/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            question,
+            model: modelSelect.value,
+            style: styleSelect.value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          answerCard.classList.remove("hidden");
+          modelPill.textContent = "Error";
+          latencyPill.textContent = "";
+          tokensPill.textContent = "";
+          answerBody.textContent = data.detail || "Could not get an answer.";
+          return;
+        }
+        answerCard.classList.remove("hidden");
+        modelPill.textContent = data.model;
+        latencyPill.textContent = `${data.latency_ms} ms`;
+        tokensPill.textContent = `${data.total_tokens} tokens`;
+        answerBody.textContent = data.answer;
+
+        history.unshift({ q: data.question, a: data.answer });
+        renderHistory();
+      } catch (err) {
+        answerCard.classList.remove("hidden");
+        answerBody.textContent = "Network error while contacting the backend.";
+      } finally {
+        askBtn.disabled = false;
+        askBtn.textContent = "Ask Question";
+      }
+    }
+
+    function renderHistory() {
+      if (!history.length) return;
+      historyCard.classList.remove("hidden");
+      historyList.innerHTML = history.slice(0, 6).map((item) => `
+        <div class="history-item">
+          <p class="q-title">${escapeHtml(item.q)}</p>
+          <p class="muted" style="margin:0;">${escapeHtml(item.a.slice(0, 180))}${item.a.length > 180 ? "..." : ""}</p>
+        </div>
+      `).join("");
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    askBtn.onclick = submitQuestion;
+    questionInput.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") submitQuestion();
+    });
+    copyBtn.onclick = () => {
+      navigator.clipboard.writeText(answerBody.textContent);
+      copyBtn.textContent = "Copied";
+      setTimeout(() => (copyBtn.textContent = "Copy Answer"), 1400);
+    };
+  </script>
+</body>
+</html>

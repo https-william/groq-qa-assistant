@@ -1,0 +1,38 @@
+# Groq Question & Answer System
+
+A lightweight web application built for **CSC 331 (Artificial Intelligence)** that lets users type any question on the frontend, sends it to the **Groq LLM API**, and displays the formatted answer along with latency and token usage.
+
+## Features
+
+- Clean single-page frontend with model selection (`llama-3.3-70b-versatile` and `llama-3.1-8b-instant`) and answer styles (`balanced`, `concise`, `study_tutor`).
+- FastAPI backend keeping the API key server-side in `.env` instead of exposing it in browser JavaScript.
+- Session question history and one-click answer copy.
+- Automated pytest suite.
+
+## Setup
+
+1. Install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+2. Create your local `.env` file from the template and paste your Groq API key:
+
+```bash
+cp .env.example .env
+```
+
+3. Start the server:
+
+```bash
+python app.py
+```
+
+4. Open `http://127.0.0.1:8002` in your browser and ask any question.
+
+## Run tests
+
+```bash
+pytest -v
+```
