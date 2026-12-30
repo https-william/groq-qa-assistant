@@ -1,176 +1,513 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" data-theme="light">
 <head>
-  <meta charset="UTF-8" />
+  <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Groq Q&amp;A Assistant</title>
+  <title>Groq Q&amp;A Workspace</title>
+  <meta name="description" content="FastAPI question-answering workspace powered by Groq's hosted LLM API with model switching, answer styles, and session history." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0f1318;
-      --card: #171d26;
-      --border: #263140;
-      --text: #eef2f6;
-      --muted: #98a6b8;
+      --canvas: #eef0f3;
+      --surface: #ffffff;
+      --raised: #f5f7fa;
+      --sunken: #e4e8ee;
+      --hairline: rgba(15, 23, 42, 0.15);
+      --hairline-strong: rgba(15, 23, 42, 0.28);
+      --ink: #0f172a;
+      --ink-muted: #475569;
+      --ink-faint: #64748b;
+      --accent: #1d4ed8;
+      --accent-ink: #ffffff;
+      --accent-soft: rgba(29, 78, 216, 0.10);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --canvas: #09090b;
+      --surface: #111114;
+      --raised: #18181c;
+      --sunken: #070709;
+      --hairline: rgba(255, 255, 255, 0.12);
+      --hairline-strong: rgba(255, 255, 255, 0.22);
+      --ink: #f4f4f5;
+      --ink-muted: #a1a1aa;
+      --ink-faint: #71717a;
       --accent: #60a5fa;
+      --accent-ink: #061428;
       --accent-soft: rgba(96, 165, 250, 0.14);
     }
+
+    html.theme-switching *, html.theme-switching *::before, html.theme-switching *::after {
+      transition: none !important;
+    }
+
     * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; overflow-x: hidden; }
     body {
-      margin: 0;
-      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
+      font-family: var(--font-sans);
+      background: var(--canvas);
+      color: var(--ink);
       line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      font-optical-sizing: auto;
+      font-synthesis: none;
+      min-height: 100dvh;
     }
-    .wrap { max-width: 900px; margin: 0 auto; padding: 30px 20px 60px; }
-    h1 { margin: 0 0 6px; font-size: 1.75rem; }
-    .sub { margin: 0 0 22px; color: var(--muted); }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 20px;
-      margin-bottom: 18px;
+
+    .topbar {
+      height: 60px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--hairline);
+      position: sticky;
+      top: 0;
+      z-index: 20;
     }
-    textarea {
-      width: 100%;
-      min-height: 105px;
-      background: #0c1015;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
-      font: inherit;
-      resize: vertical;
-    }
-    textarea:focus { outline: none; border-color: var(--accent); }
-    .row {
+    .topbar-inner {
+      max-width: 1120px;
+      height: 100%;
+      margin: 0 auto;
+      padding: 0 20px;
       display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 12px;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
     }
-    .group { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    select {
-      background: #0c1015;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 9px 12px;
-      font: inherit;
-      font-size: 0.9rem;
-    }
-    button.primary {
-      background: var(--accent);
-      color: #08172c;
-      border: none;
-      padding: 10px 18px;
-      border-radius: 9px;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
       font-weight: 700;
-      cursor: pointer;
+      font-size: 0.98rem;
+      letter-spacing: -0.015em;
     }
-    button.primary:disabled { opacity: 0.55; cursor: not-allowed; }
-    button.ghost {
-      background: transparent;
-      color: var(--muted);
-      border: 1px solid var(--border);
-      padding: 7px 12px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: 0.85rem;
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
     }
-    .meta {
+
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+      display: grid;
+      grid-template-columns: 1fr 290px;
+      gap: 22px;
+      align-items: start;
+    }
+    @media (max-width: 920px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .hero { margin-bottom: 20px; }
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.5rem, 2.5vw, 1.95rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      text-wrap: balance;
+    }
+    .subtitle {
+      margin: 0;
+      color: var(--ink-muted);
+      font-size: 0.95rem;
+      max-width: 58ch;
+      text-wrap: pretty;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: var(--ink);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 118px;
+      padding: 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--hairline-strong);
+      background: var(--raised);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 0.96rem;
+      line-height: 1.55;
+      resize: vertical;
+      transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+    }
+    textarea:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+      border-color: var(--accent);
+      background: var(--surface);
+    }
+
+    .composer-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .select-group {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      align-items: center;
-      margin-bottom: 12px;
     }
-    .pill {
+    select {
+      min-height: 42px;
+      padding: 0 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--hairline-strong);
+      background: var(--raised);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    select:focus-visible, .btn:focus-visible, .prompt-chip:focus-visible, .hist-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn {
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      font-family: var(--font-sans);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      white-space: nowrap;
+      transition: transform 140ms var(--ease-out), background-color 150ms var(--ease-out), border-color 150ms var(--ease-out);
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); }
+    .btn-secondary { background: var(--raised); color: var(--ink); border-color: var(--hairline-strong); }
+    .btn-sm { min-height: 36px; padding: 0 12px; font-size: 0.84rem; }
+
+    .kbd {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+    }
+
+    .starter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .prompt-chip {
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--hairline);
+      background: var(--raised);
+      color: var(--ink-muted);
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 150ms var(--ease-out), color 150ms var(--ease-out);
+    }
+    .prompt-chip:hover { border-color: var(--accent); color: var(--ink); }
+
+    .answer-card { margin-top: 20px; }
+    .answer-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .meta-tag {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.78rem;
+      padding: 4px 9px;
+      border-radius: var(--radius-sm);
       background: var(--accent-soft);
       color: var(--accent);
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 600;
+      font-weight: 500;
+    }
+    .meta-tag.neutral {
+      background: var(--raised);
+      color: var(--ink-muted);
+      border: 1px solid var(--hairline);
+    }
+    .answer-question {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
     }
     .answer-body {
-      white-space: pre-wrap;
+      max-width: 65ch;
       font-size: 0.98rem;
+      line-height: 1.72;
+      color: var(--ink);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
     }
-    .history-item {
-      border-top: 1px solid var(--border);
-      padding: 12px 0;
+
+    .skeleton-stack { display: flex; flex-direction: column; gap: 10px; padding: 8px 0; }
+    .skel-line {
+      height: 14px;
+      border-radius: 6px;
+      background: var(--sunken);
+      animation: skelFade 1.2s ease-in-out infinite alternate;
     }
-    .history-item:first-child { border-top: none; padding-top: 0; }
-    .q-title { font-weight: 600; margin: 0 0 4px; color: var(--text); }
-    .muted { color: var(--muted); font-size: 0.88rem; }
-    .hidden { display: none; }
+    @keyframes skelFade {
+      from { opacity: 0.45; }
+      to { opacity: 0.95; }
+    }
+
+    .side-title {
+      margin: 0 0 12px;
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+    .hist-list { display: flex; flex-direction: column; gap: 8px; }
+    .hist-btn {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--hairline);
+      background: var(--raised);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      cursor: pointer;
+      transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+    }
+    .hist-btn:hover { border-color: var(--accent); background: var(--surface); }
+    .hist-q {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: 600;
+      margin-bottom: 3px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .hist-meta {
+      display: block;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.74rem;
+      color: var(--ink-faint);
+    }
+    .empty-note { margin: 0; font-size: 0.86rem; color: var(--ink-muted); }
+
+    .error-banner {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: rgba(220, 38, 38, 0.10);
+      border: 1px solid rgba(220, 38, 38, 0.30);
+      color: #b91c1c;
+      font-size: 0.88rem;
+    }
+    html[data-theme="dark"] .error-banner { color: #fca5a5; }
+    .hidden { display: none !important; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <h1>Groq Question &amp; Answer System</h1>
-    <p class="sub">Ask any question and get a live response from Groq's hosted LLM API.</p>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+        </span>
+        <span>Groq Q&amp;A Workspace</span>
+      </div>
+      <button class="btn btn-secondary btn-sm" id="themeBtn" type="button" aria-label="Toggle light and dark theme">Dark</button>
+    </div>
+  </header>
 
-    <div class="card">
-      <textarea id="questionInput" placeholder="Ask any question... (e.g., Explain the difference between BFS and DFS in Artificial Intelligence)"></textarea>
-      <div class="row">
-        <div class="group">
-          <select id="modelSelect">
-            <option value="openai/gpt-oss-120b">GPT-OSS 120B (Groq)</option>
-            <option value="openai/gpt-oss-20b">GPT-OSS 20B (Fast)</option>
-            <option value="qwen/qwen3.8-27b">Qwen 3.8 27B</option>
-          </select>
-          <select id="styleSelect">
-            <option value="balanced">Balanced Answer</option>
-            <option value="concise">Concise (Short)</option>
-            <option value="study_tutor">Study Tutor (Step-by-Step)</option>
-          </select>
+  <main>
+    <div>
+      <section class="hero">
+        <h1>Ask any question</h1>
+        <p class="subtitle">Send questions straight to Groq's hosted LLM API with model selection, response styles, and live latency metrics.</p>
+      </section>
+
+      <section class="card" aria-label="Question composer">
+        <label class="field-label" for="questionInput">Your question</label>
+        <textarea id="questionInput" placeholder="Type a question, concept to explain, or coding problem..."></textarea>
+
+        <div class="composer-bar">
+          <div class="select-group">
+            <select id="modelSelect" aria-label="Model">
+              <option value="openai/gpt-oss-120b">GPT-OSS 120B (Groq)</option>
+              <option value="openai/gpt-oss-20b">GPT-OSS 20B (Fast)</option>
+              <option value="qwen/qwen3.8-27b">Qwen 3.8 27B</option>
+            </select>
+            <select id="styleSelect" aria-label="Answer style">
+              <option value="balanced">Balanced answer</option>
+              <option value="concise">Concise (2-4 sentences)</option>
+              <option value="study_tutor">Study tutor (step by step)</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" id="askBtn" type="button">
+            <span>Ask Groq</span>
+            <span class="kbd" aria-hidden="true">Ctrl+Enter</span>
+          </button>
         </div>
-        <button class="primary" id="askBtn" type="button">Ask Question</button>
-      </div>
+
+        <div class="starter-row" aria-label="Example questions">
+          <button class="prompt-chip" type="button" data-q="Explain the difference between Breadth-First Search and Depth-First Search in AI.">BFS vs DFS in AI</button>
+          <button class="prompt-chip" type="button" data-q="How does an Expert System inference engine differ from a neural network?">Expert systems vs neural nets</button>
+          <button class="prompt-chip" type="button" data-q="Explain Ant Colony Optimization in plain English with a simple example.">Ant Colony Optimization</button>
+        </div>
+
+        <div id="errorBox" class="error-banner hidden" role="alert"></div>
+      </section>
+
+      <section class="card answer-card hidden" id="loadingCard" aria-live="polite">
+        <p class="empty-note" style="margin-bottom:10px; font-weight:600;">Waiting for Groq response...</p>
+        <div class="skeleton-stack">
+          <div class="skel-line" style="width:92%;"></div>
+          <div class="skel-line" style="width:84%;"></div>
+          <div class="skel-line" style="width:68%;"></div>
+        </div>
+      </section>
+
+      <article class="card answer-card hidden" id="answerCard" aria-live="polite">
+        <div class="answer-head">
+          <div class="meta-row">
+            <span class="meta-tag" id="modelTag"></span>
+            <span class="meta-tag neutral" id="latencyTag"></span>
+            <span class="meta-tag neutral" id="tokensTag"></span>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="copyBtn" type="button">Copy answer</button>
+        </div>
+        <h2 class="answer-question" id="answerQuestion"></h2>
+        <div class="answer-body" id="answerBody"></div>
+      </article>
     </div>
 
-    <div class="card hidden" id="answerCard">
-      <div class="meta">
-        <span class="pill" id="modelPill"></span>
-        <span class="pill" id="latencyPill"></span>
-        <span class="pill" id="tokensPill"></span>
-        <button class="ghost" id="copyBtn" type="button" style="margin-left:auto;">Copy Answer</button>
-      </div>
-      <div class="answer-body" id="answerBody"></div>
-    </div>
-
-    <div class="card hidden" id="historyCard">
-      <p class="muted" style="margin:0 0 10px; font-weight:600;">Recent Questions (This Session)</p>
-      <div id="historyList"></div>
-    </div>
-  </div>
+    <aside class="card" aria-label="Session history">
+      <h2 class="side-title">Session history</h2>
+      <p class="empty-note" id="historyEmpty">Questions you ask in this session appear here so you can jump back to any answer.</p>
+      <div class="hist-list" id="historyList"></div>
+    </aside>
+  </main>
 
   <script>
+    const html = document.documentElement;
+    const themeBtn = document.getElementById("themeBtn");
     const questionInput = document.getElementById("questionInput");
     const modelSelect = document.getElementById("modelSelect");
     const styleSelect = document.getElementById("styleSelect");
     const askBtn = document.getElementById("askBtn");
+    const errorBox = document.getElementById("errorBox");
+    const loadingCard = document.getElementById("loadingCard");
     const answerCard = document.getElementById("answerCard");
+    const answerQuestion = document.getElementById("answerQuestion");
     const answerBody = document.getElementById("answerBody");
-    const modelPill = document.getElementById("modelPill");
-    const latencyPill = document.getElementById("latencyPill");
-    const tokensPill = document.getElementById("tokensPill");
+    const modelTag = document.getElementById("modelTag");
+    const latencyTag = document.getElementById("latencyTag");
+    const tokensTag = document.getElementById("tokensTag");
     const copyBtn = document.getElementById("copyBtn");
-    const historyCard = document.getElementById("historyCard");
+    const historyEmpty = document.getElementById("historyEmpty");
     const historyList = document.getElementById("historyList");
+
     const history = [];
+
+    themeBtn.onclick = () => {
+      html.classList.add("theme-switching");
+      const next = html.getAttribute("data-theme") === "light" ? "dark" : "light";
+      html.setAttribute("data-theme", next);
+      themeBtn.textContent = next === "light" ? "Dark" : "Light";
+      requestAnimationFrame(() => html.classList.remove("theme-switching"));
+    };
+
+    document.querySelectorAll(".prompt-chip").forEach((chip) => {
+      chip.onclick = () => {
+        questionInput.value = chip.dataset.q;
+        submitQuestion();
+      };
+    });
+
+    function showAnswer(item) {
+      answerQuestion.textContent = item.question;
+      answerBody.textContent = item.answer;
+      modelTag.textContent = item.model;
+      latencyTag.textContent = `${item.latency_ms} ms`;
+      tokensTag.textContent = `${item.total_tokens} tokens`;
+      answerCard.classList.remove("hidden");
+    }
+
+    function renderHistory() {
+      historyEmpty.classList.toggle("hidden", history.length > 0);
+      historyList.innerHTML = "";
+      history.slice(0, 10).forEach((item) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "hist-btn";
+        btn.innerHTML = `<span class="hist-q"></span><span class="hist-meta"></span>`;
+        btn.querySelector(".hist-q").textContent = item.question;
+        btn.querySelector(".hist-meta").textContent = `${item.latency_ms} ms · ${item.total_tokens} tokens`;
+        btn.onclick = () => showAnswer(item);
+        historyList.appendChild(btn);
+      });
+    }
 
     async function submitQuestion() {
       const question = questionInput.value.trim();
       if (!question) return;
 
+      errorBox.classList.add("hidden");
       askBtn.disabled = true;
-      askBtn.textContent = "Thinking...";
+      loadingCard.classList.remove("hidden");
+
       try {
         const res = await fetch("/api/ask", {
           method: "POST",
@@ -182,54 +519,34 @@
           }),
         });
         const data = await res.json();
+        loadingCard.classList.add("hidden");
+
         if (!res.ok) {
-          answerCard.classList.remove("hidden");
-          modelPill.textContent = "Error";
-          latencyPill.textContent = "";
-          tokensPill.textContent = "";
-          answerBody.textContent = data.detail || "Could not get an answer.";
+          errorBox.textContent = data.detail || "Could not get an answer from Groq.";
+          errorBox.classList.remove("hidden");
           return;
         }
-        answerCard.classList.remove("hidden");
-        modelPill.textContent = data.model;
-        latencyPill.textContent = `${data.latency_ms} ms`;
-        tokensPill.textContent = `${data.total_tokens} tokens`;
-        answerBody.textContent = data.answer;
-
-        history.unshift({ q: data.question, a: data.answer });
+        showAnswer(data);
+        history.unshift(data);
         renderHistory();
-      } catch (err) {
-        answerCard.classList.remove("hidden");
-        answerBody.textContent = "Network error while contacting the backend.";
+      } catch {
+        loadingCard.classList.add("hidden");
+        errorBox.textContent = "Could not reach the local FastAPI server. Make sure app.py is running.";
+        errorBox.classList.remove("hidden");
       } finally {
         askBtn.disabled = false;
-        askBtn.textContent = "Ask Question";
       }
-    }
-
-    function renderHistory() {
-      if (!history.length) return;
-      historyCard.classList.remove("hidden");
-      historyList.innerHTML = history.slice(0, 6).map((item) => `
-        <div class="history-item">
-          <p class="q-title">${escapeHtml(item.q)}</p>
-          <p class="muted" style="margin:0;">${escapeHtml(item.a.slice(0, 180))}${item.a.length > 180 ? "..." : ""}</p>
-        </div>
-      `).join("");
-    }
-
-    function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     }
 
     askBtn.onclick = submitQuestion;
     questionInput.addEventListener("keydown", (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") submitQuestion();
     });
-    copyBtn.onclick = () => {
-      navigator.clipboard.writeText(answerBody.textContent);
+    copyBtn.onclick = async () => {
+      if (!answerBody.textContent) return;
+      await navigator.clipboard.writeText(answerBody.textContent);
       copyBtn.textContent = "Copied";
-      setTimeout(() => (copyBtn.textContent = "Copy Answer"), 1400);
+      setTimeout(() => (copyBtn.textContent = "Copy answer"), 1400);
     };
   </script>
 </body>
