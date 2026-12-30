@@ -40,8 +40,9 @@ def ask_groq(
     model: str | None = None,
     style: str = "balanced",
     api_key: str | None = None,
+    history: list[dict[str, str]] | None = None,
 ) -> dict[str, Any]:
-    """Send a question to the Groq Chat Completions API and return the answer metadata."""
+    """Send a question (with optional prior turns) to the Groq Chat Completions API."""
     cleaned_question = question.strip()
     if not cleaned_question:
         raise ValueError("Question cannot be empty.")
@@ -58,18 +59,24 @@ def ask_groq(
 
     system_prompt = STYLE_PROMPTS.get(style, STYLE_PROMPTS["balanced"])
 
+    messages: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]
+    if history:
+        for turn in history[-6:]:
+            role = turn.get("role", "")
+            content = str(turn.get("content", "")).strip()
+            if role in ("user", "assistant") and content:
+                messages.append({"role": role, "content": content[:2000]})
+    messages.append({"role": "user", "content": cleaned_question})
+
     headers = {
         "Authorization": f"Bearer {key}",
         "Content-Type": "application/json",
     }
     payload = {
         "model": chosen_model,
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": cleaned_question},
-        ],
+        "messages": messages,
         "temperature": 0.4,
-        "max_tokens": 1024,
+        "max_tokens": 1200,
     }
 
     started = time.perf_counter()

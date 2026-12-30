@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Groq Q&amp;A Workspace</title>
-  <meta name="description" content="FastAPI question-answering workspace powered by Groq's hosted LLM API with model switching, answer styles, and session history." />
+  <meta name="description" content="FastAPI question-answering workspace powered by Groq's hosted LLM API with formatted Markdown answers, follow-up context, and session history." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -22,6 +22,7 @@
       --accent: #1d4ed8;
       --accent-ink: #ffffff;
       --accent-soft: rgba(29, 78, 216, 0.10);
+      --code-bg: #f1f5f9;
       --radius-sm: 6px;
       --radius-md: 10px;
       --radius-lg: 14px;
@@ -43,6 +44,7 @@
       --accent: #60a5fa;
       --accent-ink: #061428;
       --accent-soft: rgba(96, 165, 250, 0.14);
+      --code-bg: #18181c;
     }
 
     html.theme-switching *, html.theme-switching *::before, html.theme-switching *::after {
@@ -98,6 +100,7 @@
       place-items: center;
       flex-shrink: 0;
     }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
 
     main {
       max-width: 1120px;
@@ -108,9 +111,7 @@
       gap: 22px;
       align-items: start;
     }
-    @media (max-width: 920px) {
-      main { grid-template-columns: 1fr; }
-    }
+    @media (max-width: 920px) { main { grid-template-columns: 1fr; } }
 
     .hero { margin-bottom: 20px; }
     h1 {
@@ -137,17 +138,31 @@
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
 
+    .composer-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
     label.field-label {
-      display: block;
       font-size: 0.86rem;
       font-weight: 600;
-      margin-bottom: 8px;
       color: var(--ink);
     }
+    .context-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+      cursor: pointer;
+    }
+    .context-toggle input { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
 
     textarea {
       width: 100%;
-      min-height: 118px;
+      min-height: 112px;
       padding: 14px;
       border-radius: var(--radius-md);
       border: 1px solid var(--hairline-strong);
@@ -174,11 +189,7 @@
       gap: 12px;
       margin-top: 14px;
     }
-    .select-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
+    .select-group { display: flex; flex-wrap: wrap; gap: 8px; }
     select {
       min-height: 42px;
       padding: 0 12px;
@@ -227,12 +238,7 @@
       border: 1px solid rgba(255, 255, 255, 0.28);
     }
 
-    .starter-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 14px;
-    }
+    .starter-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
     .prompt-chip {
       min-height: 36px;
       padding: 6px 12px;
@@ -276,18 +282,84 @@
       border: 1px solid var(--hairline);
     }
     .answer-question {
-      margin: 0 0 12px;
-      font-size: 1.05rem;
+      margin: 0 0 16px;
+      font-size: 1.12rem;
       font-weight: 700;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.015em;
+      line-height: 1.3;
     }
-    .answer-body {
-      max-width: 65ch;
-      font-size: 0.98rem;
+
+    /* Rendered Markdown prose typography */
+    .prose {
+      max-width: 66ch;
+      font-size: 0.97rem;
       line-height: 1.72;
       color: var(--ink);
-      white-space: pre-wrap;
       overflow-wrap: anywhere;
+    }
+    .prose > *:first-child { margin-top: 0; }
+    .prose > *:last-child { margin-bottom: 0; }
+    .prose p { margin: 0 0 13px; }
+    .prose h2, .prose h3, .prose h4 {
+      margin: 22px 0 8px;
+      line-height: 1.25;
+      letter-spacing: -0.015em;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .prose h2 { font-size: 1.15rem; }
+    .prose h3 { font-size: 1.03rem; }
+    .prose h4 { font-size: 0.95rem; }
+    .prose ul, .prose ol { margin: 0 0 14px; padding-left: 22px; }
+    .prose li { margin-bottom: 6px; }
+    .prose strong { font-weight: 700; color: var(--ink); }
+    .prose code {
+      font-family: var(--font-mono);
+      font-size: 0.86em;
+      background: var(--code-bg);
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--hairline);
+    }
+    .prose pre {
+      background: var(--code-bg);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      overflow-x: auto;
+      margin: 14px 0;
+    }
+    .prose pre code {
+      background: transparent;
+      border: none;
+      padding: 0;
+      font-size: 0.84rem;
+      line-height: 1.55;
+    }
+    .prose table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      font-size: 0.88rem;
+      display: block;
+      overflow-x: auto;
+    }
+    .prose th, .prose td {
+      border: 1px solid var(--hairline);
+      padding: 8px 11px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .prose th {
+      background: var(--raised);
+      font-weight: 600;
+    }
+    .prose blockquote {
+      margin: 14px 0;
+      padding: 10px 14px;
+      background: var(--raised);
+      border-radius: var(--radius-md);
+      color: var(--ink-muted);
     }
 
     .skeleton-stack { display: flex; flex-direction: column; gap: 10px; padding: 8px 0; }
@@ -297,16 +369,16 @@
       background: var(--sunken);
       animation: skelFade 1.2s ease-in-out infinite alternate;
     }
-    @keyframes skelFade {
-      from { opacity: 0.45; }
-      to { opacity: 0.95; }
-    }
+    @keyframes skelFade { from { opacity: 0.45; } to { opacity: 0.95; } }
 
-    .side-title {
-      margin: 0 0 12px;
-      font-size: 0.92rem;
-      font-weight: 700;
+    .side-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
     }
+    .side-title { margin: 0; font-size: 0.92rem; font-weight: 700; }
     .hist-list { display: flex; flex-direction: column; gap: 8px; }
     .hist-btn {
       width: 100%;
@@ -367,7 +439,10 @@
         </span>
         <span>Groq Q&amp;A Workspace</span>
       </div>
-      <button class="btn btn-secondary btn-sm" id="themeBtn" type="button" aria-label="Toggle light and dark theme">Dark</button>
+      <div class="top-actions">
+        <button class="btn btn-secondary btn-sm" id="newTopicBtn" type="button">New topic</button>
+        <button class="btn btn-secondary btn-sm" id="themeBtn" type="button" aria-label="Toggle light and dark theme">Dark</button>
+      </div>
     </div>
   </header>
 
@@ -375,12 +450,18 @@
     <div>
       <section class="hero">
         <h1>Ask any question</h1>
-        <p class="subtitle">Send questions straight to Groq's hosted LLM API with model selection, response styles, and live latency metrics.</p>
+        <p class="subtitle">Get structured, formatted answers from Groq's hosted LLM API with follow-up memory, model switching, and live latency tracking.</p>
       </section>
 
       <section class="card" aria-label="Question composer">
-        <label class="field-label" for="questionInput">Your question</label>
-        <textarea id="questionInput" placeholder="Type a question, concept to explain, or coding problem..."></textarea>
+        <div class="composer-top">
+          <label class="field-label" for="questionInput">Your question</label>
+          <label class="context-toggle">
+            <input type="checkbox" id="followUpToggle" checked />
+            <span>Keep follow-up context</span>
+          </label>
+        </div>
+        <textarea id="questionInput" placeholder="Ask a question or follow up on the previous answer..."></textarea>
 
         <div class="composer-bar">
           <div class="select-group">
@@ -402,7 +483,7 @@
         </div>
 
         <div class="starter-row" aria-label="Example questions">
-          <button class="prompt-chip" type="button" data-q="Explain the difference between Breadth-First Search and Depth-First Search in AI.">BFS vs DFS in AI</button>
+          <button class="prompt-chip" type="button" data-q="Explain the difference between Breadth-First Search and Depth-First Search in AI, including a comparison table.">BFS vs DFS in AI</button>
           <button class="prompt-chip" type="button" data-q="How does an Expert System inference engine differ from a neural network?">Expert systems vs neural nets</button>
           <button class="prompt-chip" type="button" data-q="Explain Ant Colony Optimization in plain English with a simple example.">Ant Colony Optimization</button>
         </div>
@@ -426,15 +507,18 @@
             <span class="meta-tag neutral" id="latencyTag"></span>
             <span class="meta-tag neutral" id="tokensTag"></span>
           </div>
-          <button class="btn btn-secondary btn-sm" id="copyBtn" type="button">Copy answer</button>
+          <button class="btn btn-secondary btn-sm" id="copyBtn" type="button">Copy plain text</button>
         </div>
         <h2 class="answer-question" id="answerQuestion"></h2>
-        <div class="answer-body" id="answerBody"></div>
+        <div class="prose" id="answerBody"></div>
       </article>
     </div>
 
     <aside class="card" aria-label="Session history">
-      <h2 class="side-title">Session history</h2>
+      <div class="side-head">
+        <h2 class="side-title">Session history</h2>
+        <span class="meta-tag neutral" id="turnCountTag">0</span>
+      </div>
       <p class="empty-note" id="historyEmpty">Questions you ask in this session appear here so you can jump back to any answer.</p>
       <div class="hist-list" id="historyList"></div>
     </aside>
@@ -443,7 +527,9 @@
   <script>
     const html = document.documentElement;
     const themeBtn = document.getElementById("themeBtn");
+    const newTopicBtn = document.getElementById("newTopicBtn");
     const questionInput = document.getElementById("questionInput");
+    const followUpToggle = document.getElementById("followUpToggle");
     const modelSelect = document.getElementById("modelSelect");
     const styleSelect = document.getElementById("styleSelect");
     const askBtn = document.getElementById("askBtn");
@@ -458,8 +544,11 @@
     const copyBtn = document.getElementById("copyBtn");
     const historyEmpty = document.getElementById("historyEmpty");
     const historyList = document.getElementById("historyList");
+    const turnCountTag = document.getElementById("turnCountTag");
 
     const history = [];
+    let conversationTurns = [];
+    let currentRawAnswer = "";
 
     themeBtn.onclick = () => {
       html.classList.add("theme-switching");
@@ -469,6 +558,137 @@
       requestAnimationFrame(() => html.classList.remove("theme-switching"));
     };
 
+    newTopicBtn.onclick = () => {
+      conversationTurns = [];
+      questionInput.value = "";
+      questionInput.focus();
+    };
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function formatInline(text) {
+      let s = escapeHtml(text);
+      s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+      s = s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+      s = s.replace(/(?<!\w)\*(?!\s)(.+?)(?<!\s)\*(?!\w)/g, "<em>$1</em>");
+      return s;
+    }
+
+    function renderMarkdown(md) {
+      const lines = md.replace(/\r\n/g, "\n").split("\n");
+      const out = [];
+      let i = 0;
+
+      while (i < lines.length) {
+        const line = lines[i];
+
+        // Fenced code blocks
+        if (line.trim().startsWith("```")) {
+          const codeLines = [];
+          i++;
+          while (i < lines.length && !lines[i].trim().startsWith("```")) {
+            codeLines.push(lines[i]);
+            i++;
+          }
+          i++;
+          out.push(`<pre><code>${escapeHtml(codeLines.join("\n"))}</code></pre>`);
+          continue;
+        }
+
+        // Skip bare horizontal rules for cleaner visual hierarchy
+        if (/^\s*(?:[-*_]\s*){3,}$/.test(line)) {
+          i++;
+          continue;
+        }
+
+        // Headings
+        const hMatch = line.match(/^(#{1,4})\s+(.+)$/);
+        if (hMatch) {
+          const lvl = Math.min(4, Math.max(2, hMatch[1].length));
+          out.push(`<h${lvl}>${formatInline(hMatch[2].trim())}</h${lvl}>`);
+          i++;
+          continue;
+        }
+
+        // Markdown tables
+        if (line.includes("|") && i + 1 < lines.length && /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(lines[i + 1])) {
+          const parseRow = (r) => r.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+          const headers = parseRow(line);
+          i += 2;
+          const rows = [];
+          while (i < lines.length && lines[i].includes("|") && lines[i].trim() !== "") {
+            rows.push(parseRow(lines[i]));
+            i++;
+          }
+          const ths = headers.map((h) => `<th>${formatInline(h)}</th>`).join("");
+          const trs = rows.map((r) => `<tr>${r.map((c) => `<td>${formatInline(c)}</td>`).join("")}</tr>`).join("");
+          out.push(`<table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`);
+          continue;
+        }
+
+        // Unordered lists
+        if (/^\s*[-*+]\s+/.test(line)) {
+          const items = [];
+          while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) {
+            items.push(`<li>${formatInline(lines[i].replace(/^\s*[-*+]\s+/, ""))}</li>`);
+            i++;
+          }
+          out.push(`<ul>${items.join("")}</ul>`);
+          continue;
+        }
+
+        // Ordered lists
+        if (/^\s*\d+[.)]\s+/.test(line)) {
+          const items = [];
+          while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) {
+            items.push(`<li>${formatInline(lines[i].replace(/^\s*\d+[.)]\s+/, ""))}</li>`);
+            i++;
+          }
+          out.push(`<ol>${items.join("")}</ol>`);
+          continue;
+        }
+
+        // Blockquotes
+        if (line.trim().startsWith("> ")) {
+          const quotes = [];
+          while (i < lines.length && lines[i].trim().startsWith("> ")) {
+            quotes.push(formatInline(lines[i].trim().slice(2)));
+            i++;
+          }
+          out.push(`<blockquote>${quotes.join("<br>")}</blockquote>`);
+          continue;
+        }
+
+        // Blank line
+        if (line.trim() === "") {
+          i++;
+          continue;
+        }
+
+        // Paragraph
+        const para = [];
+        while (
+          i < lines.length &&
+          lines[i].trim() !== "" &&
+          !lines[i].trim().startsWith("```") &&
+          !/^(#{1,4})\s+/.test(lines[i]) &&
+          !/^\s*[-*+]\s+/.test(lines[i]) &&
+          !/^\s*\d+[.)]\s+/.test(lines[i]) &&
+          !/^\s*(?:[-*_]\s*){3,}$/.test(lines[i])
+        ) {
+          para.push(lines[i].trim());
+          i++;
+        }
+        out.push(`<p>${formatInline(para.join(" "))}</p>`);
+      }
+
+      return out.join("");
+    }
+
     document.querySelectorAll(".prompt-chip").forEach((chip) => {
       chip.onclick = () => {
         questionInput.value = chip.dataset.q;
@@ -477,8 +697,9 @@
     });
 
     function showAnswer(item) {
+      currentRawAnswer = item.answer;
       answerQuestion.textContent = item.question;
-      answerBody.textContent = item.answer;
+      answerBody.innerHTML = renderMarkdown(item.answer);
       modelTag.textContent = item.model;
       latencyTag.textContent = `${item.latency_ms} ms`;
       tokensTag.textContent = `${item.total_tokens} tokens`;
@@ -486,6 +707,7 @@
     }
 
     function renderHistory() {
+      turnCountTag.textContent = String(history.length);
       historyEmpty.classList.toggle("hidden", history.length > 0);
       historyList.innerHTML = "";
       history.slice(0, 10).forEach((item) => {
@@ -516,6 +738,7 @@
             question,
             model: modelSelect.value,
             style: styleSelect.value,
+            history: followUpToggle.checked ? conversationTurns : [],
           }),
         });
         const data = await res.json();
@@ -528,6 +751,10 @@
         }
         showAnswer(data);
         history.unshift(data);
+        if (followUpToggle.checked) {
+          conversationTurns.push({ role: "user", content: data.question });
+          conversationTurns.push({ role: "assistant", content: data.answer });
+        }
         renderHistory();
       } catch {
         loadingCard.classList.add("hidden");
@@ -543,10 +770,11 @@
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") submitQuestion();
     });
     copyBtn.onclick = async () => {
-      if (!answerBody.textContent) return;
-      await navigator.clipboard.writeText(answerBody.textContent);
+      const textToCopy = answerBody.innerText || currentRawAnswer;
+      if (!textToCopy) return;
+      await navigator.clipboard.writeText(textToCopy);
       copyBtn.textContent = "Copied";
-      setTimeout(() => (copyBtn.textContent = "Copy answer"), 1400);
+      setTimeout(() => (copyBtn.textContent = "Copy plain text"), 1400);
     };
   </script>
 </body>

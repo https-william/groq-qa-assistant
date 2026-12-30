@@ -30,6 +30,7 @@ class QuestionRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=4000)
     model: str = AVAILABLE_MODELS[0]
     style: str = "balanced"
+    history: list[dict[str, str]] = Field(default_factory=list)
 
 
 @app.get("/")
@@ -50,7 +51,12 @@ def health() -> dict[str, object]:
 @app.post("/api/ask")
 def handle_question(req: QuestionRequest) -> dict[str, object]:
     try:
-        return ask_groq(question=req.question, model=req.model, style=req.style)
+        return ask_groq(
+            question=req.question,
+            model=req.model,
+            style=req.style,
+            history=req.history,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except RuntimeError as exc:
