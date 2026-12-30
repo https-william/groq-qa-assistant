@@ -2,8 +2,9 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Ask — Multi-Provider AI</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230071e3'/%3E%3Cpath d='M9 11h14v9H14l-5 3v-3z' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <meta name="description" content="Native-feeling multi-provider AI conversation app supporting Groq, OpenAI, Google Gemini, OpenRouter, and custom OpenAI-compatible API keys." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -49,7 +50,7 @@
     }
 
     * { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; height: 100%; }
+    html, body { margin: 0; padding: 0; height: 100%; scroll-padding-block-start: 84px; }
     body {
       font-family: var(--font-sans);
       background: var(--canvas);
@@ -64,7 +65,7 @@
     /* Minimal Floating Frosted Header */
     .top-wrap {
       position: fixed;
-      top: 14px;
+      top: calc(12px + env(safe-area-inset-top));
       left: 0;
       right: 0;
       z-index: 30;
@@ -108,10 +109,13 @@
       align-items: center;
       gap: 6px;
       white-space: nowrap;
+      -webkit-tap-highlight-color: transparent;
       transition: transform 110ms var(--ease), border-color 140ms var(--ease);
     }
     .pill-btn:active { transform: scale(0.96); }
-    .pill-btn:hover { border-color: var(--accent); }
+    @media (hover: hover) {
+      .pill-btn:hover, .sug-chip:hover, .copy-mini:hover { border-color: var(--accent); color: var(--ink); }
+    }
     .dot { width: 7px; height: 7px; border-radius: 999px; background: var(--ok); }
 
     /* Centered Conversation Stream */
@@ -251,7 +255,7 @@
     /* Floating Bottom Spotlight Composer Dock */
     .composer-dock {
       position: fixed;
-      bottom: 16px;
+      bottom: calc(14px + env(safe-area-inset-bottom));
       left: 0;
       right: 0;
       z-index: 30;
@@ -326,9 +330,10 @@
       border: 1px solid var(--hairline);
       border-radius: 24px;
       padding: 24px;
-      width: min(460px, calc(100vw - 32px));
+      width: min(460px, calc(100% - 32px));
       background: var(--surface);
       color: var(--ink);
+      overscroll-behavior: contain;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
     }
     dialog.sheet::backdrop { background: rgba(0, 0, 0, 0.42); backdrop-filter: blur(8px); }
