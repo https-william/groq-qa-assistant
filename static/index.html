@@ -3,48 +3,49 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Groq Q&amp;A Workspace</title>
-  <meta name="description" content="FastAPI question-answering workspace powered by Groq's hosted LLM API with formatted Markdown answers, follow-up context, and session history." />
+  <title>Ask — AI Question &amp; Answer</title>
+  <meta name="description" content="Multi-provider AI question-answering workspace supporting Groq, OpenAI, Google Gemini, OpenRouter, and custom OpenAI-compatible keys." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --canvas: #eef0f3;
+      --canvas: #f5f5f7;
       --surface: #ffffff;
-      --raised: #f5f7fa;
-      --sunken: #e4e8ee;
-      --hairline: rgba(15, 23, 42, 0.15);
-      --hairline-strong: rgba(15, 23, 42, 0.28);
-      --ink: #0f172a;
-      --ink-muted: #475569;
-      --ink-faint: #64748b;
-      --accent: #1d4ed8;
+      --elevated: #f0f0f3;
+      --glass: rgba(255, 255, 255, 0.78);
+      --hairline: rgba(0, 0, 0, 0.09);
+      --hairline-strong: rgba(0, 0, 0, 0.18);
+      --ink: #1d1d1f;
+      --ink-secondary: #515154;
+      --ink-tertiary: #86868b;
+      --accent: #0071e3;
       --accent-ink: #ffffff;
-      --accent-soft: rgba(29, 78, 216, 0.10);
-      --code-bg: #f1f5f9;
-      --radius-sm: 6px;
-      --radius-md: 10px;
-      --radius-lg: 14px;
-      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-      --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+      --accent-soft: rgba(0, 113, 227, 0.10);
+      --ok: #16a34a;
+      --ok-soft: rgba(22, 163, 74, 0.12);
+      --code-bg: #f5f5f7;
+      --ease-apple: cubic-bezier(0.23, 1, 0.32, 1);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Plus Jakarta Sans", system-ui, sans-serif;
+      --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, monospace;
     }
 
     html[data-theme="dark"] {
-      --canvas: #09090b;
-      --surface: #111114;
-      --raised: #18181c;
-      --sunken: #070709;
+      --canvas: #000000;
+      --surface: #1c1c1e;
+      --elevated: #2c2c2e;
+      --glass: rgba(28, 28, 30, 0.78);
       --hairline: rgba(255, 255, 255, 0.12);
       --hairline-strong: rgba(255, 255, 255, 0.22);
-      --ink: #f4f4f5;
-      --ink-muted: #a1a1aa;
-      --ink-faint: #71717a;
-      --accent: #60a5fa;
-      --accent-ink: #061428;
-      --accent-soft: rgba(96, 165, 250, 0.14);
-      --code-bg: #18181c;
+      --ink: #f5f5f7;
+      --ink-secondary: #a1a1a6;
+      --ink-tertiary: #6e6e73;
+      --accent: #0a84ff;
+      --accent-ink: #ffffff;
+      --accent-soft: rgba(10, 132, 255, 0.16);
+      --ok: #30d158;
+      --ok-soft: rgba(48, 209, 88, 0.16);
+      --code-bg: #141416;
     }
 
     html.theme-switching *, html.theme-switching *::before, html.theme-switching *::after {
@@ -60,119 +61,127 @@
       line-height: 1.55;
       -webkit-font-smoothing: antialiased;
       font-optical-sizing: auto;
-      font-synthesis: none;
       min-height: 100dvh;
     }
 
-    .topbar {
-      height: 60px;
-      background: var(--surface);
-      border-bottom: 1px solid var(--hairline);
+    .nav-wrap {
       position: sticky;
-      top: 0;
-      z-index: 20;
+      top: 14px;
+      z-index: 30;
+      display: flex;
+      justify-content: center;
+      padding: 0 16px;
+      pointer-events: none;
     }
-    .topbar-inner {
-      max-width: 1120px;
-      height: 100%;
-      margin: 0 auto;
-      padding: 0 20px;
+    .island {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 1080px;
+      height: 54px;
+      padding: 0 12px 0 18px;
+      border-radius: 999px;
+      background: var(--glass);
+      backdrop-filter: saturate(180%) blur(24px);
+      -webkit-backdrop-filter: saturate(180%) blur(24px);
+      border: 1px solid var(--hairline);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 700;
-      font-size: 0.98rem;
-      letter-spacing: -0.015em;
-    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.95rem; letter-spacing: -0.015em; }
     .brand-mark {
-      width: 32px;
-      height: 32px;
-      border-radius: 9px;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
       background: var(--accent);
       color: var(--accent-ink);
       display: grid;
       place-items: center;
-      flex-shrink: 0;
     }
-    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .nav-right { display: flex; align-items: center; gap: 8px; }
+
+    .key-pill {
+      min-height: 34px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid var(--hairline);
+      background: var(--elevated);
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+      transition: transform 120ms var(--ease-apple), border-color 150ms var(--ease-apple);
+    }
+    .key-pill:active { transform: scale(0.96); }
+    .key-pill:hover { border-color: var(--accent); }
+    .status-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--ok); }
 
     main {
-      max-width: 1120px;
+      max-width: 1080px;
       margin: 0 auto;
-      padding: 28px 20px 64px;
+      padding: 30px 20px 72px;
       display: grid;
-      grid-template-columns: 1fr 290px;
+      grid-template-columns: 1fr 270px;
       gap: 22px;
       align-items: start;
     }
-    @media (max-width: 920px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
 
     .hero { margin-bottom: 20px; }
     h1 {
       margin: 0 0 6px;
-      font-size: clamp(1.5rem, 2.5vw, 1.95rem);
+      font-size: clamp(1.75rem, 3vw, 2.3rem);
       font-weight: 700;
-      letter-spacing: -0.025em;
-      line-height: 1.15;
-      text-wrap: balance;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
     }
-    .subtitle {
-      margin: 0;
-      color: var(--ink-muted);
-      font-size: 0.95rem;
-      max-width: 58ch;
-      text-wrap: pretty;
-    }
+    .sub { margin: 0; color: var(--ink-secondary); font-size: 0.96rem; max-width: 58ch; }
 
     .card {
       background: var(--surface);
       border: 1px solid var(--hairline);
-      border-radius: var(--radius-lg);
+      border-radius: 22px;
       padding: 20px;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
     }
 
-    .composer-top {
+    .composer-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
-    label.field-label {
-      font-size: 0.86rem;
-      font-weight: 600;
-      color: var(--ink);
-    }
-    .context-toggle {
+    label.field-label { font-size: 0.84rem; font-weight: 600; color: var(--ink-secondary); }
+    .toggle {
       display: inline-flex;
       align-items: center;
       gap: 7px;
       font-size: 0.82rem;
-      color: var(--ink-muted);
+      color: var(--ink-secondary);
       cursor: pointer;
     }
-    .context-toggle input { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
+    .toggle input { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
 
     textarea {
       width: 100%;
       min-height: 112px;
-      padding: 14px;
-      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      border-radius: 14px;
       border: 1px solid var(--hairline-strong);
-      background: var(--raised);
+      background: var(--canvas);
       color: var(--ink);
-      font-family: var(--font-sans);
-      font-size: 0.96rem;
+      font: inherit;
+      font-size: 0.97rem;
       line-height: 1.55;
       resize: vertical;
-      transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+      transition: border-color 150ms var(--ease-apple), background-color 150ms var(--ease-apple);
     }
     textarea:focus {
       outline: 2px solid var(--accent);
@@ -181,78 +190,68 @@
       background: var(--surface);
     }
 
-    .composer-bar {
+    .bar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       margin-top: 14px;
     }
-    .select-group { display: flex; flex-wrap: wrap; gap: 8px; }
-    select {
-      min-height: 42px;
-      padding: 0 12px;
-      border-radius: var(--radius-md);
+    .selects { display: flex; flex-wrap: wrap; gap: 8px; }
+    select, input[type="text"], input[type="password"] {
+      min-height: 40px;
+      padding: 0 13px;
+      border-radius: 12px;
       border: 1px solid var(--hairline-strong);
-      background: var(--raised);
+      background: var(--elevated);
       color: var(--ink);
-      font-family: var(--font-sans);
-      font-size: 0.88rem;
+      font: inherit;
+      font-size: 0.86rem;
       font-weight: 500;
-      cursor: pointer;
-    }
-    select:focus-visible, .btn:focus-visible, .prompt-chip:focus-visible, .hist-btn:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
     }
 
     .btn {
-      min-height: 44px;
+      min-height: 42px;
       padding: 0 18px;
-      border-radius: var(--radius-md);
+      border-radius: 999px;
       border: 1px solid transparent;
-      font-family: var(--font-sans);
+      font: inherit;
+      font-size: 0.88rem;
       font-weight: 600;
-      font-size: 0.9rem;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
       white-space: nowrap;
-      transition: transform 140ms var(--ease-out), background-color 150ms var(--ease-out), border-color 150ms var(--ease-out);
+      transition: transform 120ms var(--ease-apple), opacity 150ms var(--ease-apple);
     }
-    .btn:active { transform: scale(0.98); }
+    .btn:active { transform: scale(0.96); }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn:focus-visible, select:focus-visible, .key-pill:focus-visible, .chip:focus-visible, .hist-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
     .btn-primary { background: var(--accent); color: var(--accent-ink); }
-    .btn-secondary { background: var(--raised); color: var(--ink); border-color: var(--hairline-strong); }
-    .btn-sm { min-height: 36px; padding: 0 12px; font-size: 0.84rem; }
+    .btn-secondary { background: var(--elevated); color: var(--ink); border-color: var(--hairline); }
+    .btn-sm { min-height: 34px; padding: 0 13px; font-size: 0.8rem; }
 
-    .kbd {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      padding: 2px 6px;
-      border-radius: 5px;
-      background: rgba(255, 255, 255, 0.18);
-      border: 1px solid rgba(255, 255, 255, 0.28);
-    }
-
-    .starter-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-    .prompt-chip {
-      min-height: 36px;
-      padding: 6px 12px;
-      border-radius: var(--radius-md);
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .chip {
+      min-height: 34px;
+      padding: 0 13px;
+      border-radius: 999px;
       border: 1px solid var(--hairline);
-      background: var(--raised);
-      color: var(--ink-muted);
-      font-family: var(--font-sans);
-      font-size: 0.84rem;
+      background: var(--elevated);
+      color: var(--ink-secondary);
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 500;
       cursor: pointer;
-      text-align: left;
-      transition: border-color 150ms var(--ease-out), color 150ms var(--ease-out);
+      transition: border-color 150ms var(--ease-apple), color 150ms var(--ease-apple);
     }
-    .prompt-chip:hover { border-color: var(--accent); color: var(--ink); }
+    .chip:hover { border-color: var(--accent); color: var(--ink); }
 
     .answer-card { margin-top: 20px; }
     .answer-head {
@@ -262,165 +261,111 @@
       justify-content: space-between;
       gap: 10px;
       padding-bottom: 14px;
-      margin-bottom: 16px;
+      margin-bottom: 18px;
       border-bottom: 1px solid var(--hairline);
     }
-    .meta-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .meta-tag {
+    .meta-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .tag {
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
-      font-size: 0.78rem;
-      padding: 4px 9px;
-      border-radius: var(--radius-sm);
+      font-size: 0.76rem;
+      padding: 4px 10px;
+      border-radius: 999px;
       background: var(--accent-soft);
       color: var(--accent);
       font-weight: 500;
     }
-    .meta-tag.neutral {
-      background: var(--raised);
-      color: var(--ink-muted);
-      border: 1px solid var(--hairline);
-    }
-    .answer-question {
-      margin: 0 0 16px;
-      font-size: 1.12rem;
-      font-weight: 700;
-      letter-spacing: -0.015em;
-      line-height: 1.3;
-    }
+    .tag.neutral { background: var(--elevated); color: var(--ink-secondary); }
+    .answer-q { margin: 0 0 16px; font-size: 1.18rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.28; }
 
-    /* Rendered Markdown prose typography */
-    .prose {
-      max-width: 66ch;
-      font-size: 0.97rem;
-      line-height: 1.72;
-      color: var(--ink);
-      overflow-wrap: anywhere;
-    }
+    .prose { max-width: 66ch; font-size: 0.97rem; line-height: 1.72; color: var(--ink); overflow-wrap: anywhere; }
     .prose > *:first-child { margin-top: 0; }
     .prose > *:last-child { margin-bottom: 0; }
     .prose p { margin: 0 0 13px; }
-    .prose h2, .prose h3, .prose h4 {
-      margin: 22px 0 8px;
-      line-height: 1.25;
-      letter-spacing: -0.015em;
-      font-weight: 700;
-      color: var(--ink);
-    }
+    .prose h2, .prose h3, .prose h4 { margin: 22px 0 8px; line-height: 1.25; letter-spacing: -0.015em; font-weight: 700; }
     .prose h2 { font-size: 1.15rem; }
-    .prose h3 { font-size: 1.03rem; }
-    .prose h4 { font-size: 0.95rem; }
+    .prose h3 { font-size: 1.02rem; }
     .prose ul, .prose ol { margin: 0 0 14px; padding-left: 22px; }
     .prose li { margin-bottom: 6px; }
-    .prose strong { font-weight: 700; color: var(--ink); }
     .prose code {
       font-family: var(--font-mono);
-      font-size: 0.86em;
+      font-size: 0.85em;
       background: var(--code-bg);
       padding: 2px 6px;
-      border-radius: 5px;
+      border-radius: 6px;
       border: 1px solid var(--hairline);
     }
     .prose pre {
       background: var(--code-bg);
       border: 1px solid var(--hairline);
-      border-radius: var(--radius-md);
+      border-radius: 14px;
       padding: 14px;
       overflow-x: auto;
       margin: 14px 0;
     }
-    .prose pre code {
-      background: transparent;
-      border: none;
-      padding: 0;
-      font-size: 0.84rem;
-      line-height: 1.55;
-    }
-    .prose table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 16px 0;
-      font-size: 0.88rem;
-      display: block;
-      overflow-x: auto;
-    }
-    .prose th, .prose td {
-      border: 1px solid var(--hairline);
-      padding: 8px 11px;
-      text-align: left;
-      vertical-align: top;
-    }
-    .prose th {
-      background: var(--raised);
-      font-weight: 600;
-    }
-    .prose blockquote {
-      margin: 14px 0;
-      padding: 10px 14px;
-      background: var(--raised);
-      border-radius: var(--radius-md);
-      color: var(--ink-muted);
-    }
+    .prose pre code { background: transparent; border: none; padding: 0; font-size: 0.84rem; }
+    .prose table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.88rem; display: block; overflow-x: auto; }
+    .prose th, .prose td { border: 1px solid var(--hairline); padding: 9px 12px; text-align: left; }
+    .prose th { background: var(--elevated); font-weight: 600; }
+    .prose blockquote { margin: 14px 0; padding: 10px 14px; background: var(--elevated); border-radius: 12px; color: var(--ink-secondary); }
 
-    .skeleton-stack { display: flex; flex-direction: column; gap: 10px; padding: 8px 0; }
-    .skel-line {
-      height: 14px;
-      border-radius: 6px;
-      background: var(--sunken);
-      animation: skelFade 1.2s ease-in-out infinite alternate;
-    }
-    @keyframes skelFade { from { opacity: 0.45; } to { opacity: 0.95; } }
+    .skeleton-stack { display: flex; flex-direction: column; gap: 10px; }
+    .skel-line { height: 14px; border-radius: 7px; background: var(--elevated); animation: skel 1.1s ease-in-out infinite alternate; }
+    @keyframes skel { from { opacity: 0.45; } to { opacity: 0.95; } }
 
-    .side-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
+    .side-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     .side-title { margin: 0; font-size: 0.92rem; font-weight: 700; }
     .hist-list { display: flex; flex-direction: column; gap: 8px; }
     .hist-btn {
       width: 100%;
       text-align: left;
       padding: 10px 12px;
-      border-radius: var(--radius-md);
+      border-radius: 14px;
       border: 1px solid var(--hairline);
-      background: var(--raised);
+      background: var(--elevated);
       color: var(--ink);
-      font-family: var(--font-sans);
+      font: inherit;
       cursor: pointer;
-      transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
     }
     .hist-btn:hover { border-color: var(--accent); background: var(--surface); }
-    .hist-q {
-      display: block;
-      font-size: 0.86rem;
-      font-weight: 600;
-      margin-bottom: 3px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .hist-meta {
-      display: block;
-      font-family: var(--font-mono);
-      font-variant-numeric: tabular-nums;
-      font-size: 0.74rem;
-      color: var(--ink-faint);
-    }
-    .empty-note { margin: 0; font-size: 0.86rem; color: var(--ink-muted); }
+    .hist-q { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hist-meta { display: block; font-family: var(--font-mono); font-size: 0.72rem; color: var(--ink-tertiary); }
 
-    .error-banner {
+    /* Native Apple-style <dialog> Sheet for API Keys */
+    dialog.sheet {
+      border: 1px solid var(--hairline);
+      border-radius: 24px;
+      padding: 24px;
+      width: min(480px, calc(100vw - 32px));
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+    }
+    dialog.sheet::backdrop {
+      background: rgba(0, 0, 0, 0.42);
+      backdrop-filter: blur(8px);
+    }
+    .sheet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .sheet-head h2 { margin: 0; font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--ink-secondary); margin-bottom: 6px; }
+    .field input, .field select { width: 100%; }
+    .field-hint { margin: 6px 0 0; font-size: 0.78rem; color: var(--ink-tertiary); }
+
+    .error-msg {
       margin-top: 14px;
       padding: 12px 14px;
-      border-radius: var(--radius-md);
-      background: rgba(220, 38, 38, 0.10);
-      border: 1px solid rgba(220, 38, 38, 0.30);
-      color: #b91c1c;
+      border-radius: 14px;
+      background: rgba(255, 59, 48, 0.12);
+      color: #d70015;
       font-size: 0.88rem;
     }
-    html[data-theme="dark"] .error-banner { color: #fca5a5; }
+    html[data-theme="dark"] .error-msg { color: #ff6961; }
     .hidden { display: none !important; }
 
     @media (prefers-reduced-motion: reduce) {
@@ -429,105 +374,169 @@
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
+  <div class="nav-wrap">
+    <nav class="island" aria-label="Workspace navigation">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
           </svg>
         </span>
-        <span>Groq Q&amp;A Workspace</span>
+        <span>Ask</span>
       </div>
-      <div class="top-actions">
-        <button class="btn btn-secondary btn-sm" id="newTopicBtn" type="button">New topic</button>
-        <button class="btn btn-secondary btn-sm" id="themeBtn" type="button" aria-label="Toggle light and dark theme">Dark</button>
+      <div class="nav-right">
+        <button class="key-pill" id="openKeyBtn" type="button">
+          <span class="status-dot"></span>
+          <span id="providerStatusText">Groq · Server Key</span>
+        </button>
+        <button class="btn btn-secondary btn-sm" id="newTopicBtn" type="button">New</button>
+        <button class="btn btn-secondary btn-sm" id="themeBtn" type="button">Dark</button>
       </div>
-    </div>
-  </header>
+    </nav>
+  </div>
 
   <main>
     <div>
       <section class="hero">
         <h1>Ask any question</h1>
-        <p class="subtitle">Get structured, formatted answers from Groq's hosted LLM API with follow-up memory, model switching, and live latency tracking.</p>
+        <p class="sub">Bring your own Groq, OpenAI, Gemini, or OpenRouter API key right in the browser, or use the local server key.</p>
       </section>
 
       <section class="card" aria-label="Question composer">
-        <div class="composer-top">
-          <label class="field-label" for="questionInput">Your question</label>
-          <label class="context-toggle">
+        <div class="composer-head">
+          <label class="field-label" for="questionInput">Prompt</label>
+          <label class="toggle">
             <input type="checkbox" id="followUpToggle" checked />
-            <span>Keep follow-up context</span>
+            <span>Keep follow-up memory</span>
           </label>
         </div>
-        <textarea id="questionInput" placeholder="Ask a question or follow up on the previous answer..."></textarea>
+        <textarea id="questionInput" placeholder="Ask anything, compare concepts, or follow up on the previous answer..."></textarea>
 
-        <div class="composer-bar">
-          <div class="select-group">
-            <select id="modelSelect" aria-label="Model">
-              <option value="openai/gpt-oss-120b">GPT-OSS 120B (Groq)</option>
-              <option value="openai/gpt-oss-20b">GPT-OSS 20B (Fast)</option>
-              <option value="qwen/qwen3.8-27b">Qwen 3.8 27B</option>
-            </select>
-            <select id="styleSelect" aria-label="Answer style">
-              <option value="balanced">Balanced answer</option>
-              <option value="concise">Concise (2-4 sentences)</option>
-              <option value="study_tutor">Study tutor (step by step)</option>
+        <div class="bar">
+          <div class="selects">
+            <select id="modelSelect" aria-label="Model"></select>
+            <select id="styleSelect" aria-label="Style">
+              <option value="balanced">Balanced</option>
+              <option value="concise">Concise</option>
+              <option value="study_tutor">Study Tutor</option>
             </select>
           </div>
-          <button class="btn btn-primary" id="askBtn" type="button">
-            <span>Ask Groq</span>
-            <span class="kbd" aria-hidden="true">Ctrl+Enter</span>
-          </button>
+          <button class="btn btn-primary" id="askBtn" type="button">Ask</button>
         </div>
 
-        <div class="starter-row" aria-label="Example questions">
-          <button class="prompt-chip" type="button" data-q="Explain the difference between Breadth-First Search and Depth-First Search in AI, including a comparison table.">BFS vs DFS in AI</button>
-          <button class="prompt-chip" type="button" data-q="How does an Expert System inference engine differ from a neural network?">Expert systems vs neural nets</button>
-          <button class="prompt-chip" type="button" data-q="Explain Ant Colony Optimization in plain English with a simple example.">Ant Colony Optimization</button>
+        <div class="chips">
+          <button class="chip" type="button" data-q="Explain the difference between Breadth-First Search and Depth-First Search in AI, including a comparison table.">BFS vs DFS</button>
+          <button class="chip" type="button" data-q="How does an Expert System inference engine differ from a neural network?">Expert Systems</button>
+          <button class="chip" type="button" data-q="Explain Ant Colony Optimization in plain English with a simple example.">Swarm Intelligence</button>
         </div>
 
-        <div id="errorBox" class="error-banner hidden" role="alert"></div>
+        <div id="errorBox" class="error-msg hidden" role="alert"></div>
       </section>
 
       <section class="card answer-card hidden" id="loadingCard" aria-live="polite">
-        <p class="empty-note" style="margin-bottom:10px; font-weight:600;">Waiting for Groq response...</p>
+        <p style="margin:0 0 12px; font-size:0.86rem; font-weight:600; color:var(--ink-secondary);">Generating answer...</p>
         <div class="skeleton-stack">
-          <div class="skel-line" style="width:92%;"></div>
-          <div class="skel-line" style="width:84%;"></div>
-          <div class="skel-line" style="width:68%;"></div>
+          <div class="skel-line" style="width:94%;"></div>
+          <div class="skel-line" style="width:82%;"></div>
+          <div class="skel-line" style="width:65%;"></div>
         </div>
       </section>
 
       <article class="card answer-card hidden" id="answerCard" aria-live="polite">
         <div class="answer-head">
           <div class="meta-row">
-            <span class="meta-tag" id="modelTag"></span>
-            <span class="meta-tag neutral" id="latencyTag"></span>
-            <span class="meta-tag neutral" id="tokensTag"></span>
+            <span class="tag" id="modelTag"></span>
+            <span class="tag neutral" id="latencyTag"></span>
+            <span class="tag neutral" id="tokensTag"></span>
           </div>
-          <button class="btn btn-secondary btn-sm" id="copyBtn" type="button">Copy plain text</button>
+          <button class="btn btn-secondary btn-sm" id="copyBtn" type="button">Copy text</button>
         </div>
-        <h2 class="answer-question" id="answerQuestion"></h2>
+        <h2 class="answer-q" id="answerQuestion"></h2>
         <div class="prose" id="answerBody"></div>
       </article>
     </div>
 
     <aside class="card" aria-label="Session history">
       <div class="side-head">
-        <h2 class="side-title">Session history</h2>
-        <span class="meta-tag neutral" id="turnCountTag">0</span>
+        <h2 class="side-title">History</h2>
+        <span class="tag neutral" id="turnCountTag">0</span>
       </div>
-      <p class="empty-note" id="historyEmpty">Questions you ask in this session appear here so you can jump back to any answer.</p>
+      <p id="historyEmpty" style="margin:0; font-size:0.84rem; color:var(--ink-secondary);">Questions from this session appear here.</p>
       <div class="hist-list" id="historyList"></div>
     </aside>
   </main>
 
+  <dialog class="sheet" id="keyDialog">
+    <div class="sheet-head">
+      <h2>API Key &amp; Provider</h2>
+      <button class="btn btn-secondary btn-sm" id="closeKeyBtn" type="button">Done</button>
+    </div>
+
+    <div class="field">
+      <label for="providerSelect">Provider</label>
+      <select id="providerSelect">
+        <option value="groq">Groq (Default)</option>
+        <option value="openai">OpenAI</option>
+        <option value="gemini">Google Gemini</option>
+        <option value="openrouter">OpenRouter</option>
+        <option value="custom">Custom OpenAI-Compatible</option>
+      </select>
+    </div>
+
+    <div class="field hidden" id="customUrlField">
+      <label for="customUrlInput">Custom Base URL</label>
+      <input type="text" id="customUrlInput" placeholder="https://api.example.com/v1/chat/completions" />
+    </div>
+
+    <div class="field hidden" id="customModelField">
+      <label for="customModelInput">Custom Model ID</label>
+      <input type="text" id="customModelInput" placeholder="e.g. deepseek-chat or mistral-large" />
+    </div>
+
+    <div class="field">
+      <label for="apiKeyInput">API Key (stored only in your browser)</label>
+      <input type="password" id="apiKeyInput" placeholder="Paste your API key (leave blank to use server Groq .env)" autocomplete="off" />
+      <p class="field-hint">Saved in your browser's localStorage only. Never pushed to GitHub.</p>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; gap:8px; margin-top:18px;">
+      <button class="btn btn-secondary btn-sm" id="clearKeyBtn" type="button">Clear saved key</button>
+      <button class="btn btn-primary btn-sm" id="saveKeyBtn" type="button">Save settings</button>
+    </div>
+  </dialog>
+
   <script>
+    const PROVIDER_MODELS = {
+      groq: ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"],
+      openai: ["gpt-4o-mini", "gpt-4o", "o3-mini"],
+      gemini: ["gemini-2.5-flash", "gemini-2.5-pro"],
+      openrouter: ["openai/gpt-4o-mini", "anthropic/claude-3.5-sonnet", "meta-llama/llama-3.3-70b-instruct"],
+      custom: [],
+    };
+    const PROVIDER_NAMES = {
+      groq: "Groq",
+      openai: "OpenAI",
+      gemini: "Gemini",
+      openrouter: "OpenRouter",
+      custom: "Custom",
+    };
+
     const html = document.documentElement;
     const themeBtn = document.getElementById("themeBtn");
     const newTopicBtn = document.getElementById("newTopicBtn");
+    const openKeyBtn = document.getElementById("openKeyBtn");
+    const keyDialog = document.getElementById("keyDialog");
+    const closeKeyBtn = document.getElementById("closeKeyBtn");
+    const saveKeyBtn = document.getElementById("saveKeyBtn");
+    const clearKeyBtn = document.getElementById("clearKeyBtn");
+    const providerSelect = document.getElementById("providerSelect");
+    const customUrlField = document.getElementById("customUrlField");
+    const customUrlInput = document.getElementById("customUrlInput");
+    const customModelField = document.getElementById("customModelField");
+    const customModelInput = document.getElementById("customModelInput");
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const providerStatusText = document.getElementById("providerStatusText");
+
     const questionInput = document.getElementById("questionInput");
     const followUpToggle = document.getElementById("followUpToggle");
     const modelSelect = document.getElementById("modelSelect");
@@ -550,6 +559,74 @@
     let conversationTurns = [];
     let currentRawAnswer = "";
 
+    let cfg = {
+      provider: localStorage.getItem("qa_provider") || "groq",
+      apiKey: localStorage.getItem("qa_api_key") || "",
+      customUrl: localStorage.getItem("qa_custom_url") || "",
+      customModel: localStorage.getItem("qa_custom_model") || "",
+    };
+
+    function syncProviderUI() {
+      const p = cfg.provider;
+      const models = PROVIDER_MODELS[p] || [];
+      modelSelect.innerHTML = "";
+      if (p === "custom") {
+        const opt = document.createElement("option");
+        opt.value = cfg.customModel || "custom-model";
+        opt.textContent = cfg.customModel || "Set custom model in API Key";
+        modelSelect.appendChild(opt);
+      } else {
+        models.forEach((m) => {
+          const opt = document.createElement("option");
+          opt.value = m;
+          opt.textContent = m;
+          modelSelect.appendChild(opt);
+        });
+      }
+      const sourceLabel = cfg.apiKey ? "Browser Key" : (p === "groq" ? "Server Key" : "Add Key");
+      providerStatusText.textContent = `${PROVIDER_NAMES[p]} · ${sourceLabel}`;
+    }
+
+    function syncDialogFields() {
+      const isCustom = providerSelect.value === "custom";
+      customUrlField.classList.toggle("hidden", !isCustom);
+      customModelField.classList.toggle("hidden", !isCustom);
+    }
+
+    providerSelect.onchange = syncDialogFields;
+
+    openKeyBtn.onclick = () => {
+      providerSelect.value = cfg.provider;
+      apiKeyInput.value = cfg.apiKey;
+      customUrlInput.value = cfg.customUrl;
+      customModelInput.value = cfg.customModel;
+      syncDialogFields();
+      keyDialog.showModal();
+    };
+    closeKeyBtn.onclick = () => keyDialog.close();
+    saveKeyBtn.onclick = () => {
+      cfg = {
+        provider: providerSelect.value,
+        apiKey: apiKeyInput.value.trim(),
+        customUrl: customUrlInput.value.trim(),
+        customModel: customModelInput.value.trim(),
+      };
+      localStorage.setItem("qa_provider", cfg.provider);
+      localStorage.setItem("qa_api_key", cfg.apiKey);
+      localStorage.setItem("qa_custom_url", cfg.customUrl);
+      localStorage.setItem("qa_custom_model", cfg.customModel);
+      syncProviderUI();
+      keyDialog.close();
+    };
+    clearKeyBtn.onclick = () => {
+      apiKeyInput.value = "";
+      cfg.apiKey = "";
+      localStorage.removeItem("qa_api_key");
+      syncProviderUI();
+    };
+
+    syncProviderUI();
+
     themeBtn.onclick = () => {
       html.classList.add("theme-switching");
       const next = html.getAttribute("data-theme") === "light" ? "dark" : "light";
@@ -565,11 +642,8 @@
     };
 
     function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, (c) => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[c]));
+      return str.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     }
-
     function formatInline(text) {
       let s = escapeHtml(text);
       s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
@@ -577,130 +651,68 @@
       s = s.replace(/(?<!\w)\*(?!\s)(.+?)(?<!\s)\*(?!\w)/g, "<em>$1</em>");
       return s;
     }
-
     function renderMarkdown(md) {
       const lines = md.replace(/\r\n/g, "\n").split("\n");
       const out = [];
       let i = 0;
-
       while (i < lines.length) {
         const line = lines[i];
-
-        // Fenced code blocks
         if (line.trim().startsWith("```")) {
-          const codeLines = [];
+          const code = []; i++;
+          while (i < lines.length && !lines[i].trim().startsWith("```")) { code.push(lines[i]); i++; }
           i++;
-          while (i < lines.length && !lines[i].trim().startsWith("```")) {
-            codeLines.push(lines[i]);
-            i++;
-          }
-          i++;
-          out.push(`<pre><code>${escapeHtml(codeLines.join("\n"))}</code></pre>`);
+          out.push(`<pre><code>${escapeHtml(code.join("\n"))}</code></pre>`);
           continue;
         }
-
-        // Skip bare horizontal rules for cleaner visual hierarchy
-        if (/^\s*(?:[-*_]\s*){3,}$/.test(line)) {
-          i++;
-          continue;
-        }
-
-        // Headings
+        if (/^\s*(?:[-*_]\s*){3,}$/.test(line)) { i++; continue; }
         const hMatch = line.match(/^(#{1,4})\s+(.+)$/);
         if (hMatch) {
           const lvl = Math.min(4, Math.max(2, hMatch[1].length));
           out.push(`<h${lvl}>${formatInline(hMatch[2].trim())}</h${lvl}>`);
-          i++;
-          continue;
+          i++; continue;
         }
-
-        // Markdown tables
         if (line.includes("|") && i + 1 < lines.length && /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(lines[i + 1])) {
           const parseRow = (r) => r.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
-          const headers = parseRow(line);
-          i += 2;
+          const headers = parseRow(line); i += 2;
           const rows = [];
-          while (i < lines.length && lines[i].includes("|") && lines[i].trim() !== "") {
-            rows.push(parseRow(lines[i]));
-            i++;
-          }
-          const ths = headers.map((h) => `<th>${formatInline(h)}</th>`).join("");
-          const trs = rows.map((r) => `<tr>${r.map((c) => `<td>${formatInline(c)}</td>`).join("")}</tr>`).join("");
-          out.push(`<table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`);
+          while (i < lines.length && lines[i].includes("|") && lines[i].trim() !== "") { rows.push(parseRow(lines[i])); i++; }
+          out.push(`<table><thead><tr>${headers.map((h) => `<th>${formatInline(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${formatInline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`);
           continue;
         }
-
-        // Unordered lists
         if (/^\s*[-*+]\s+/.test(line)) {
           const items = [];
-          while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) {
-            items.push(`<li>${formatInline(lines[i].replace(/^\s*[-*+]\s+/, ""))}</li>`);
-            i++;
-          }
-          out.push(`<ul>${items.join("")}</ul>`);
-          continue;
+          while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) { items.push(`<li>${formatInline(lines[i].replace(/^\s*[-*+]\s+/, ""))}</li>`); i++; }
+          out.push(`<ul>${items.join("")}</ul>`); continue;
         }
-
-        // Ordered lists
         if (/^\s*\d+[.)]\s+/.test(line)) {
           const items = [];
-          while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) {
-            items.push(`<li>${formatInline(lines[i].replace(/^\s*\d+[.)]\s+/, ""))}</li>`);
-            i++;
-          }
-          out.push(`<ol>${items.join("")}</ol>`);
-          continue;
+          while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) { items.push(`<li>${formatInline(lines[i].replace(/^\s*\d+[.)]\s+/, ""))}</li>`); i++; }
+          out.push(`<ol>${items.join("")}</ol>`); continue;
         }
-
-        // Blockquotes
         if (line.trim().startsWith("> ")) {
-          const quotes = [];
-          while (i < lines.length && lines[i].trim().startsWith("> ")) {
-            quotes.push(formatInline(lines[i].trim().slice(2)));
-            i++;
-          }
-          out.push(`<blockquote>${quotes.join("<br>")}</blockquote>`);
-          continue;
+          const q = [];
+          while (i < lines.length && lines[i].trim().startsWith("> ")) { q.push(formatInline(lines[i].trim().slice(2))); i++; }
+          out.push(`<blockquote>${q.join("<br>")}</blockquote>`); continue;
         }
-
-        // Blank line
-        if (line.trim() === "") {
-          i++;
-          continue;
-        }
-
-        // Paragraph
+        if (line.trim() === "") { i++; continue; }
         const para = [];
-        while (
-          i < lines.length &&
-          lines[i].trim() !== "" &&
-          !lines[i].trim().startsWith("```") &&
-          !/^(#{1,4})\s+/.test(lines[i]) &&
-          !/^\s*[-*+]\s+/.test(lines[i]) &&
-          !/^\s*\d+[.)]\s+/.test(lines[i]) &&
-          !/^\s*(?:[-*_]\s*){3,}$/.test(lines[i])
-        ) {
-          para.push(lines[i].trim());
-          i++;
+        while (i < lines.length && lines[i].trim() !== "" && !lines[i].trim().startsWith("```") && !/^(#{1,4})\s+/.test(lines[i]) && !/^\s*[-*+]\s+/.test(lines[i]) && !/^\s*\d+[.)]\s+/.test(lines[i]) && !/^\s*(?:[-*_]\s*){3,}$/.test(lines[i])) {
+          para.push(lines[i].trim()); i++;
         }
         out.push(`<p>${formatInline(para.join(" "))}</p>`);
       }
-
       return out.join("");
     }
 
-    document.querySelectorAll(".prompt-chip").forEach((chip) => {
-      chip.onclick = () => {
-        questionInput.value = chip.dataset.q;
-        submitQuestion();
-      };
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.onclick = () => { questionInput.value = chip.dataset.q; submitQuestion(); };
     });
 
     function showAnswer(item) {
       currentRawAnswer = item.answer;
       answerQuestion.textContent = item.question;
       answerBody.innerHTML = renderMarkdown(item.answer);
-      modelTag.textContent = item.model;
+      modelTag.textContent = `${item.provider_label || "Groq"} · ${item.model}`;
       latencyTag.textContent = `${item.latency_ms} ms`;
       tokensTag.textContent = `${item.total_tokens} tokens`;
       answerCard.classList.remove("hidden");
@@ -725,7 +737,6 @@
     async function submitQuestion() {
       const question = questionInput.value.trim();
       if (!question) return;
-
       errorBox.classList.add("hidden");
       askBtn.disabled = true;
       loadingCard.classList.remove("hidden");
@@ -736,16 +747,18 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             question,
-            model: modelSelect.value,
+            provider: cfg.provider,
+            model: cfg.provider === "custom" ? cfg.customModel : modelSelect.value,
             style: styleSelect.value,
+            api_key: cfg.apiKey || null,
+            custom_base_url: cfg.customUrl || null,
             history: followUpToggle.checked ? conversationTurns : [],
           }),
         });
         const data = await res.json();
         loadingCard.classList.add("hidden");
-
         if (!res.ok) {
-          errorBox.textContent = data.detail || "Could not get an answer from Groq.";
+          errorBox.textContent = data.detail || "Could not get an answer.";
           errorBox.classList.remove("hidden");
           return;
         }
@@ -758,7 +771,7 @@
         renderHistory();
       } catch {
         loadingCard.classList.add("hidden");
-        errorBox.textContent = "Could not reach the local FastAPI server. Make sure app.py is running.";
+        errorBox.textContent = "Could not reach the local server. Make sure app.py is running.";
         errorBox.classList.remove("hidden");
       } finally {
         askBtn.disabled = false;
@@ -770,11 +783,11 @@
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") submitQuestion();
     });
     copyBtn.onclick = async () => {
-      const textToCopy = answerBody.innerText || currentRawAnswer;
-      if (!textToCopy) return;
-      await navigator.clipboard.writeText(textToCopy);
+      const text = answerBody.innerText || currentRawAnswer;
+      if (!text) return;
+      await navigator.clipboard.writeText(text);
       copyBtn.textContent = "Copied";
-      setTimeout(() => (copyBtn.textContent = "Copy plain text"), 1400);
+      setTimeout(() => (copyBtn.textContent = "Copy text"), 1400);
     };
   </script>
 </body>
